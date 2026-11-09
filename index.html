@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hub Providencia · Sistema de gestión de reservas</title>
+<style>
+:root{
+  /* Paleta celeste y blanco */
+  --secc:#EAF6FB;          /* secciones en celeste muy claro */
+  --card:#FFFFFF;
+  --ink:#1F3A4D;           /* texto gris azulado oscuro */
+  --mute:#5A7285;
+  --line:#DCEFF5;
+  --edge:#BFE6F0;          /* bordes celestes */
+  --c1:#1FA9B6;            /* celeste principal */
+  --c2:#12808C;            /* celeste más profundo (texto/botones, contraste AA) */
+  --cbg:#EAF6FB;
+  --alert:#8A5200;         /* único acento cálido: alertas y timeout */
+  --alert-bg:#FDF3E2;
+  --alert-line:#F0C67A;
+  --alert-fill:#D98A1F;
+  --bad:#9C3B36;           /* rojo suave: solo ocupado / errores */
+  --bad-bg:#FBE4E2;
+  --ok:#17603F;
+  --ok-bg:#DCF4EA;
+  --focus:#0E6B75;
+}
+*{box-sizing:border-box}
+body{margin:0;background:#FFFFFF;color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+h1,h2,h3{margin:0;font-weight:700}
+h2{font-size:20px}h3{font-size:16px}
+
+/* Aviso de demo (acento cálido) */
+.demo{background:var(--alert-bg);color:var(--alert);text-align:center;padding:8px 14px;font-weight:600;font-size:13.5px;border-bottom:1px solid var(--alert-line)}
+
+/* Header */
+header{background:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:8px 20px;border-bottom:3px solid var(--c1)}
+.logo{height:56px;width:auto;border-radius:50%;display:block}
+header h1{font-size:19px;flex:1;min-width:200px}
+.rol{display:flex;background:var(--cbg);border:1px solid var(--edge);border-radius:10px;padding:3px}
+.rol button{background:none;border:0;color:var(--c2);padding:7px 14px;border-radius:8px;cursor:pointer;font:inherit;font-weight:600}
+.rol button.on{background:var(--c2);color:#fff}
+
+/* Navegación sobre banda celeste */
+.navband{background:var(--secc);border-bottom:1px solid var(--edge)}
+nav{display:flex;gap:6px;padding:10px 20px 0;max-width:1100px;margin:0 auto;flex-wrap:wrap}
+nav button{background:none;border:0;border-bottom:3px solid transparent;color:var(--mute);padding:8px 14px;cursor:pointer;font:inherit;font-weight:600;border-radius:6px 6px 0 0}
+nav button.on{color:var(--c2);border-color:var(--c2)}
+main{max-width:1100px;margin:0 auto;padding:18px 20px 44px}
+
+.card{background:var(--card);border:1px solid var(--edge);border-radius:12px;padding:18px;margin-bottom:14px;box-shadow:0 1px 3px rgba(31,58,77,.06)}
+.panel{background:var(--secc);border:1px solid var(--edge);border-radius:12px;padding:16px;margin-bottom:14px}
+.sub{color:var(--mute);margin:6px 0 14px}
+.vacio{color:var(--mute);padding:8px 0}
+
+/* Selector de espacios agrupado por piso */
+.esps{display:flex;flex-wrap:wrap;gap:10px 10px;margin-bottom:14px}
+.grupo{flex:1 1 100%}
+.piso{display:block;font-size:12.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--c2);margin-bottom:6px}
+.fila-esp{display:flex;flex-wrap:wrap;gap:8px}
+.esp{border:1px solid var(--edge);background:#fff;color:inherit;border-radius:10px;padding:8px 12px;cursor:pointer;font:inherit;text-align:left;box-shadow:0 1px 2px rgba(31,58,77,.05)}
+.esp:hover{border-color:var(--c1);background:var(--cbg)}
+.esp.on{border:2px solid var(--c2);background:var(--cbg)}
+.esp small{display:block;color:var(--mute)}
+
+.fila{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-bottom:12px}
+label{display:block;font-size:13px;color:var(--mute);margin-bottom:3px}
+select,input{font:inherit;padding:8px 10px;border:1px solid var(--edge);border-radius:8px;background:#fff;color:var(--ink);max-width:100%}
+.campo{flex:1 1 190px;min-width:170px}
+.campo input{width:100%}
+input.mal{border-color:var(--bad);background:var(--bad-bg)}
+.ayuda{display:block;color:var(--mute);font-size:12.5px;margin-top:8px}
+.datos{background:#fff;border:1px solid var(--edge);border-radius:10px;padding:12px 14px;margin-bottom:14px}
+.datos h3{margin-bottom:4px}
+.datos .sub{margin:4px 0 10px}
+
+/* Bloques horarios */
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.slot{border:1px solid var(--c1);border-radius:9px;padding:8px 4px;text-align:center;background:#fff;color:inherit;cursor:pointer;font:inherit}
+.slot b{display:block;font-size:16px}
+.slot small{display:block;font-size:12px;color:var(--mute)}
+.slot:hover{background:var(--cbg)}
+.slot.sel{background:var(--c2);color:#fff;border-color:var(--c2)}
+.slot.sel small{color:#fff}
+.slot.busy{background:var(--bad-bg);color:var(--bad);border-color:transparent;cursor:not-allowed;opacity:.9}
+.slot.busy small{color:var(--bad)}
+.slot.mine{background:var(--ok-bg);color:var(--ok);border-color:transparent;cursor:default}
+.slot.mine small{color:var(--ok)}
+.slot.now{outline:2px dashed var(--ink);outline-offset:-5px}
+
+.btn{background:var(--c2);color:#fff;border:0;border-radius:9px;padding:9px 16px;font:inherit;font-weight:600;cursor:pointer}
+.btn:hover{background:#0E6B75}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.sec{background:#fff;color:var(--c2);border:1px solid var(--c1)}
+.btn.sec:hover{background:var(--cbg)}
+.leyenda{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;color:var(--mute);font-size:13px}
+.leyenda i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+
+/* Plano del edificio */
+.plano{background:#fff;border:1px solid var(--edge);border-radius:12px;padding:10px 16px;margin-bottom:14px}
+.plano summary{cursor:pointer;font-weight:600;color:var(--c2);padding:6px 0}
+.plano img{display:block;max-width:100%;height:auto;margin:8px auto;border-radius:8px}
+.pie{text-align:center;color:var(--mute);font-size:13px;margin:6px 0 2px}
+
+/* Reservas */
+.res{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}
+.res+.res{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+.persona{font-size:13.5px;color:var(--mute);margin:2px 0}
+.persona b{color:var(--ink)}
+.tag{display:inline-block;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:700}
+.t-confirmada{background:#D7F2F6;color:#0C5C66}
+.t-en_uso{background:var(--ok-bg);color:var(--ok)}
+.t-finalizada{background:var(--line);color:var(--ink)}
+.t-expirada{background:var(--alert-bg);color:var(--alert)}
+.t-cancelada{background:var(--bad-bg);color:var(--bad)}
+.cd{font-weight:700;color:var(--alert);font-variant-numeric:tabular-nums;font-size:13.5px;margin-top:4px}
+.bar{height:6px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:5px;width:230px;max-width:100%}
+.bar i{display:block;height:100%;background:var(--alert-fill)}
+
+/* Panel de administración */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px}
+.kpi{background:#fff;border:1px solid var(--edge);border-radius:12px;padding:14px;box-shadow:0 1px 3px rgba(31,58,77,.06)}
+.kpi b{display:block;font-size:28px;font-weight:700;color:var(--c2)}
+.kpi span{color:var(--mute);font-size:13px}
+.barra{display:flex;gap:8px;align-items:center;margin:6px 0;font-size:13.5px}
+.barra .n{width:200px}
+.barra .t{flex:1;height:14px;background:var(--line);border-radius:6px;overflow:hidden}
+.barra .t i{display:block;height:100%;background:var(--c1)}
+
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--secc);color:var(--ink)}
+.scroll{overflow-x:auto}
+
+/* Toasts */
+#toasts{position:fixed;right:14px;bottom:14px;display:flex;flex-direction:column;gap:8px;z-index:9;max-width:calc(100vw - 28px)}
+.toast{background:var(--ink);color:#fff;padding:10px 14px;border-radius:9px;border-left:5px solid var(--c1);max-width:330px;box-shadow:0 4px 12px rgba(31,58,77,.2)}
+.toast.w{border-color:var(--alert-fill)}
+.toast.b{border-color:var(--bad)}
+
+button:focus-visible,select:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+@media (max-width:680px){
+  header{padding:8px 14px;gap:10px}
+  .logo{height:44px}
+  header h1{font-size:16px}
+  .rol{width:100%}
+  .rol button{flex:1}
+  nav{padding:10px 14px 0}
+  main{padding:14px 14px 36px}
+  .card,.panel{padding:14px}
+  .slots{grid-template-columns:repeat(auto-fill,minmax(82px,1fr))}
+  .barra .n{width:110px}
+  .res{flex-direction:column;align-items:flex-start}
+}
+</style>
+</head>
+<body>
+
+<div class="demo" role="note">Modo demo: el check-in vence en <span id="tm">20</span> s (en el sistema real serán 10 a 15 minutos) · los datos se guardan <span id="demo-donde">en tu navegador</span>.</div>
+
+<header>
+  <img class="logo" src="assets/logo-hub.png" alt="Hub Providencia">
+  <h1>Sistema de gestión de reservas</h1>
+  <div class="rol" role="group" aria-label="Seleccionar rol">
+    <button type="button" id="r-u" class="on" aria-pressed="true" onclick="setRol('u')">Usuario</button>
+    <button type="button" id="r-a" aria-pressed="false" onclick="setRol('a')">Administración</button>
+  </div>
+</header>
+
+<div class="navband"><nav id="nav" aria-label="Secciones"></nav></div>
+<main id="vista"></main>
+<div id="toasts" aria-live="polite" aria-atomic="false"></div>
+
+<script>
+/* ============================================================================
+   SUPABASE (opcional)
+   1. En tu proyecto Supabase → SQL Editor, ejecuta esto una vez:
+
+   create table if not exists reservas (
+     id bigint primary key, quien text not null, rut text, profesion text,
+     correo text, esp int not null, ini timestamptz not null, n int not null default 1,
+     estado text not null, plazo timestamptz, ci timestamptz, co timestamptz,
+     otro boolean not null default false, act bigint not null default 0
+   );
+   create table if not exists bitacora (
+     id bigint generated always as identity primary key,
+     ts timestamptz not null, ev text, res bigint, actor text, txt text
+   );
+   alter table reservas enable row level security;
+   alter table bitacora enable row level security;
+   create policy "acceso reservas"  on reservas  for all using (true) with check (true);
+   create policy "acceso bitacora"  on bitacora  for all using (true) with check (true);
+
+   2. Pega abajo la URL y la anon key (Project Settings → API).
+   Mientras estén en blanco, la app funciona igual con localStorage.
+   ========================================================================== */
+const SUPABASE_URL = 'https://qnbdnemcdtuxvjrzvtcu.supabase.co';   // proyecto qnbdnemcdtuxvjrzvtcu
+const SUPABASE_KEY = 'sb_publishable_r_TEl7ZswJeNo-SCFEs89Q_i7y4euVZ';   // clave publishable/anon (pública)
+const SUPABASE_ON = !!(SUPABASE_URL && SUPABASE_KEY);
+
+/* ================= Constantes ================= */
+const TIMEOUT_SEG = 20;                 // segundos (demo). En el sistema real: 600 a 900 s (10 a 15 min)
+const H = 3600000;                      // 1 hora en milisegundos
+const CLAVE = 'hub_providencia_v1';     // clave de persistencia en localStorage
+const H_INI = 8, H_FIN = 20;            // bloque horario de 1 hora entre 08:00 y 20:00
+
+// Espacios del edificio (el 3º piso es administrativo y no se reserva)
+const ESPACIOS = [
+  {id:1, nombre:'Sala de reuniones 1',            piso:'Piso 1',  cap:8,  max:1},
+  {id:2, nombre:'Sala de reuniones 2',            piso:'Piso 1',  cap:6,  max:1},
+  {id:3, nombre:'Cowork',                         piso:'Piso 1',  cap:12, max:1},
+  {id:4, nombre:'Espacio para charlas y actividades', piso:'Piso 1', cap:40, max:1},
+  {id:5, nombre:'Espacio de prototipado',         piso:'Piso 2',  cap:10, max:3},
+  {id:6, nombre:'GovTech Lab',                    piso:'Piso 2',  cap:8,  max:1},
+  {id:7, nombre:'Sala de industrias creativas',   piso:'Piso -1', cap:10, max:1}
+];
+const PISOS = ['Piso 1','Piso 2','Piso -1'];
+
+const ETIQ = {confirmada:'Confirmada', en_uso:'En uso', finalizada:'Finalizada', expirada:'Expirada', cancelada:'Cancelada'};
+const ACTIVAS = ['confirmada','en_uso'];
+const HISTORICAS = {finalizada:18, expirada:4};   // historial previo simulado para los KPI
+
+/* ================= Utilidades ================= */
+const $ = s => document.querySelector(s);
+const hh = t => new Date(t).toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'});
+const dia0 = ts => {const d=new Date(ts); d.setHours(0,0,0,0); return d.getTime();};
+const fechaMas = dias => {const d=new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()+dias); return d.getTime();};
+const FECHAS = [0,1,2,3,4,5,6].map(fechaMas);                     // hoy + próximos 6 días
+const iniBloque = (fi,h) => {const d=new Date(FECHAS[fi]); d.setHours(h,0,0,0); return d.getTime();};
+const finDia = fi => {const d=new Date(FECHAS[fi]); d.setDate(d.getDate()+1); d.setHours(0,0,0,0); return d.getTime();};
+const claveDia = ts => {const d=new Date(ts); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();};
+function etiquetaFecha(fi){
+  const d = new Date(FECHAS[fi]);
+  const f = d.toLocaleDateString('es-CL',{weekday:'short',day:'2-digit',month:'short'});
+  if(fi===0) return 'Hoy · '+f;
+  if(fi===1) return 'Mañana · '+f;
+  return f.charAt(0).toUpperCase()+f.slice(1);
+}
+function toast(t,c=''){
+  const d=document.createElement('div'); d.className='toast '+c; d.textContent=t;
+  $('#toasts').appendChild(d); setTimeout(()=>d.remove(),5500);
+}
+const esc = s => String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+/* RUT chileno: dígito verificador por módulo 11 */
+function dvRut(num){ let t=0,m=2; for(let i=num.length-1;i>=0;i--){ t+=(+num[i])*m; m=(m===7)?2:m+1; } const c=11-(t%11); return c===10?'k':c===11?'0':String(c); }
+function puntosRut(num){ return String(num).replace(/\B(?=(\d{3})+(?!\d))/g,'.'); }
+function rutDe(num){ return puntosRut(num)+'-'+dvRut(num); }
+function rutNormalizado(txt){ const s=(txt||'').trim().replace(/[.\s]/g,''); return /^\d{7,9}$/.test(s) ? s.slice(0,-1)+'-'+s.slice(-1) : s; }
+function rutValido(txt){
+  const s=rutNormalizado(txt);
+  if(!/^\d{7,8}-[\dkK]$/.test(s)) return false;
+  const p=s.split('-');
+  return dvRut(p[0])===p[1].toLowerCase();
+}
+function correoValido(txt){ return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test((txt||'').trim()); }
+
+/* ================= Estado ================= */
+let rol='u', tab='reservar', esp=1, fidx=0, selIni=null, n=1, seq=10;
+let res=[], log=[];
+let fdata={nombre:'',rut:'',prof:'',correo:''};   // datos de quien reserva
+let planoOpen = !window.matchMedia('(max-width:700px)').matches;  // plano abierto por defecto en escritorio
+
+/* ================= Datos de ejemplo ================= */
+function sembrar(){
+  res=[]; log=[]; seq=10;
+  const mk=(id,nombre,rut,prof,mail,eid,hora,nb,estado,ci,co)=>
+    res.push({id, quien:nombre, p:{nombre, rut:rutDe(rut), profesion:prof, correo:mail},
+              esp:eid, ini:iniBloque(0,hora), n:nb, estado, plazo:null,
+              ci:ci||null, co:co||null, otro:true, act:Date.now()});
+  mk(1,'Camila Rojas',   '18765432','Ingeniera civil',        'camila.rojas@ejemplo.cl',   1,10,1,'confirmada');
+  mk(2,'Diego Muñoz',    '17654321','Diseñador industrial',   'diego.munoz@ejemplo.cl',    3, 9,1,'confirmada');
+  mk(3,'Valentina Soto', '19876543','Administradora pública',  'valentina.soto@ejemplo.cl', 5,13,2,'confirmada');
+  mk(4,'Matías Fuentes', '16543210','Ingeniero comercial',    'matias.fuentes@ejemplo.cl', 2, 8,1,'en_uso', Date.now()-120000);
+  mk(5,'Fernanda López', '20123456','Desarrolladora de software','fernanda.lopez@ejemplo.cl',6,16,1,'confirmada');
+  mk(6,'Javiera Contreras','15432109','Abogada',              'javiera.contreras@ejemplo.cl',4,11,1,'finalizada', Date.now()-3*H, Date.now()-2*H);
+  mk(7,'Rodrigo Pérez',  '14321098','Antropólogo',            'rodrigo.perez@ejemplo.cl',  7,14,1,'expirada');
+  [4,3,2,1].forEach(i=>log.unshift({ts:Date.now()-i*60000, ev:'confirmada', res:i, actor:'Sistema', txt:'Reserva de ejemplo cargada'}));
+  log.unshift({ts:Date.now()-30000, ev:'expirada', res:7, actor:'Sistema', txt:'Sin check-in en el plazo; cupo liberado'});
+}
+
+/* ================= Persistencia: localStorage + Supabase ================= */
+function guardarLocal(){ try{ localStorage.setItem(CLAVE, JSON.stringify({res,log,seq,dia:claveDia(Date.now())})); }catch(e){} }
+function guardar(){ guardarLocal(); sbSync(); }
+function leer(){ try{ const raw=localStorage.getItem(CLAVE); if(!raw) return null; const d=JSON.parse(raw); return (d && Array.isArray(d.res)) ? d : null; }catch(e){ return null; } }
+function iniciarDatos(){
+  const d=leer();
+  if(!d){ sembrar(); return; }
+  res=d.res; log=Array.isArray(d.log)?d.log:[]; seq=(typeof d.seq==='number')?d.seq:10;
+  if(d.dia!==claveDia(Date.now())){          // cambió el día: se reponen los ejemplos de hoy
+    const propias=res.filter(r=>!r.otro), previo=log.slice(), sq=seq;
+    sembrar();
+    res=propias.concat(res);
+    log=log.concat(previo);
+    seq=Math.max(sq,seq);
+  }
+}
+async function reiniciarDemo(){
+  if(!confirm('¿Reiniciar la demo? Se borrarán las reservas y la bitácora guardadas y volverán los datos de ejemplo.')) return;
+  try{ localStorage.removeItem(CLAVE); }catch(e){}
+  if(SUPABASE_ON){
+    try{
+      await sb('reservas?id=not.is.null',{method:'DELETE'});
+      await sb('bitacora?id=not.is.null',{method:'DELETE'});
+    }catch(e){ toast('No se pudo limpiar Supabase; se reinicia solo lo local.','w'); }
+  }
+  location.reload();
+}
+
+/* ================= Supabase (REST directo, sin librerías) ================= */
+async function sb(ruta,op){
+  op=op||{};
+  const resp=await fetch(SUPABASE_URL.replace(/\/+$/,'')+'/rest/v1/'+ruta,{
+    method:op.method||'GET',
+    headers:Object.assign({'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY}, op.headers||{}),
+    body:op.body
+  });
+  const txt=await resp.text();                      // puede venir vacío (204 / upsert)
+  if(!resp.ok) throw new Error('Supabase HTTP '+resp.status+(txt?': '+txt.slice(0,160):''));
+  if(!txt) return null;
+  try{ return JSON.parse(txt); }catch(e){ return null; }
+}
+const iso = t => (t ? new Date(t).toISOString() : null);
+function aFila(r){
+  const p=r.p||{};
+  return {id:r.id, quien:r.quien, rut:p.rut||null, profesion:p.profesion||null, correo:p.correo||null,
+          esp:r.esp, ini:iso(r.ini), n:r.n, estado:r.estado,
+          plazo:iso(r.plazo), ci:iso(r.ci), co:iso(r.co), otro:!!r.otro, act:r.act||0};
+}
+function deFila(f){
+  return {id:f.id, quien:f.quien, p:{nombre:f.quien, rut:f.rut||'', profesion:f.profesion||'', correo:f.correo||''},
+          esp:f.esp, ini:Date.parse(f.ini), n:f.n, estado:f.estado,
+          plazo:f.plazo?Date.parse(f.plazo):null, ci:f.ci?Date.parse(f.ci):null, co:f.co?Date.parse(f.co):null,
+          otro:!!f.otro, act:f.act||0};
+}
+let tSync=null;
+function sbSync(){
+  if(!SUPABASE_ON || tSync!==null) return;
+  tSync=setTimeout(async()=>{
+    tSync=null;
+    try{
+      await sb('reservas?on_conflict=id',{method:'POST',
+        headers:{Prefer:'resolution=merge-duplicates'},
+        body:JSON.stringify(res.map(aFila))});
+      const nuevas=log.filter(l=>!l.sid);
+      if(nuevas.length){
+        await sb('bitacora',{method:'POST',headers:{Prefer:'return=representation'},
+          body:JSON.stringify(nuevas.map(l=>({ts:iso(l.ts), ev:l.ev, res:l.res, actor:l.actor, txt:l.txt})))});
+        nuevas.forEach(l=>l.sid=1);
+      }
+      guardarLocal();                 // deja marcadas las filas ya subidas
+    }catch(e){ toast('No se pudo guardar en Supabase; se mantiene la copia local.','w'); }
+  },300);
+}
+async function sbCargar(){
+  const rf=await sb('reservas?select=*&order=id.asc');
+  const bf=await sb('bitacora?select=*&order=id.asc');
+  if(!rf.length && !bf.length){ sbSync(); return false; }        // primera vez: sube el seed
+  const m=new Map(res.map(r=>[r.id,r]));
+  rf.forEach(f=>{ const loc=m.get(f.id), rem=deFila(f); if(!loc || (loc.act||0)<=(rem.act||0)) m.set(f.id,rem); });
+  res=Array.from(m.values());
+  const pendientes=log.filter(l=>!l.sid);                        // locales aún no subidas
+  log=bf.map(b=>({id:b.id, sid:b.id, ts:Date.parse(b.ts), ev:b.ev, res:b.res, actor:b.actor, txt:b.txt})).concat(pendientes);
+  return true;
+}
+
+/* ================= Utilidades de reservas ================= */
+function ocupa(eid,ini){ return res.find(r=>r.esp===eid && ACTIVAS.includes(r.estado) && ini>=r.ini && ini<r.ini+r.n*H); }
+function reg(ev,r,actor,txt){ log.unshift({ts:Date.now(), ev, res:r.id, actor, txt}); guardar(); }
+
+function setRol(r){
+  rol=r;
+  $('#r-u').classList.toggle('on',r==='u'); $('#r-u').setAttribute('aria-pressed', r==='u');
+  $('#r-a').classList.toggle('on',r==='a'); $('#r-a').setAttribute('aria-pressed', r==='a');
+  tab = (r==='a') ? 'panel' : 'reservar';
+  nav(); render();
+}
+function nav(){
+  const t=[['reservar','Reservar'],['mis','Mis reservas']];
+  if(rol==='a') t.unshift(['panel','Panel de indicadores'],['todas','Todas las reservas'],['bitacora','Bitácora']);
+  $('#nav').innerHTML=t.map(([k,v])=>
+    `<button type="button" class="${k===tab?'on':''}" aria-current="${k===tab?'page':'false'}" onclick="tab='${k}';nav();render()">${v}</button>`).join('');
+}
+
+/* ================= Vista: Reservar ================= */
+function espsHTML(){
+  return PISOS.map(p=>{
+    const lista=ESPACIOS.filter(x=>x.piso===p);
+    return `<div class="grupo"><span class="piso">${p}</span><div class="fila-esp">${lista.map(x=>
+      `<button type="button" class="esp ${x.id===esp?'on':''}" aria-pressed="${x.id===esp}" onclick="esp=${x.id};selIni=null;n=Math.min(n,${x.max});render()">
+        <b>${x.nombre}</b><small>${x.cap} personas · máx. ${x.max} ${x.max>1?'bloques':'bloque'}</small>
+      </button>`).join('')}</div></div>`;
+  }).join('');
+}
+function vReservar(){
+  const e=ESPACIOS.find(x=>x.id===esp);
+  if(n>e.max) n=1;
+  if(selIni!==null && (selIni<FECHAS[fidx] || selIni+n*H>finDia(fidx))) selIni=null;
+
+  const t=Date.now();
+  let slots='';
+  for(let h=H_INI; h<H_FIN; h++){
+    const ini=iniBloque(fidx,h), o=ocupa(esp,ini);
+    const dentro = selIni!==null && ini>=selIni && ini<selIni+n*H && !o;
+    let cl='slot', tx='Libre', ds='';
+    if(o){ if(o.otro){ cl+=' busy'; tx='Ocupado'; ds='disabled'; } else { cl+=' mine'; tx='Tu reserva'; ds='disabled'; } }
+    if(dentro) cl+=' sel';
+    if(t>=ini && t<ini+H) cl+=' now';
+    slots+=`<button type="button" class="${cl}" ${ds} aria-pressed="${dentro}" onclick="selIni=${ini};render()"><b>${hh(ini)}</b><small>${tx}</small></button>`;
+  }
+  const ok = selIni!==null && Array.from({length:n},(_,k)=>!ocupa(esp,selIni+k*H)).every(Boolean);
+
+  $('#vista').innerHTML=`
+  <details class="plano" id="plano" ${planoOpen?'open':''} ontoggle="planoOpen=this.open">
+    <summary>Plano del edificio</summary>
+    <img src="assets/edificio.png" alt="Esquema del Hub Providencia: piso -1 industrias creativas, piso 1 cowork, salas y espacio de charlas, piso 2 prototipado y GovTech Lab, piso 3 oficinas administrativas">
+    <p class="pie">Centro de Innovación Pública · Municipalidad de Providencia</p>
+  </details>
+
+  <div class="panel"><h2>Reservar un espacio</h2>
+  <p class="sub">Elige el espacio, la fecha (hoy y los próximos 6 días) y el bloque de 1 hora. El calendario es compartido: nadie más puede tomar un bloque ya reservado.</p>
+
+  <div class="esps">${espsHTML()}</div>
+
+  <div class="datos">
+    <h3>Datos de quien reserva</h3>
+    <p class="sub">Quedan asociados a esta reserva y se guardan con ella.</p>
+    <div class="fila">
+      <div class="campo"><label for="f-nombre">Nombre completo *</label>
+        <input id="f-nombre" type="text" autocomplete="name" value="${esc(fdata.nombre)}" oninput="fdata.nombre=this.value;this.classList.remove('mal')"></div>
+      <div class="campo"><label for="f-rut">RUT *</label>
+        <input id="f-rut" type="text" inputmode="numeric" autocomplete="off" placeholder="12.345.678-5" value="${esc(fdata.rut)}" oninput="fdata.rut=this.value;this.classList.remove('mal')"></div>
+      <div class="campo"><label for="f-prof">Profesión / área *</label>
+        <input id="f-prof" type="text" value="${esc(fdata.prof)}" oninput="fdata.prof=this.value;this.classList.remove('mal')"></div>
+      <div class="campo"><label for="f-mail">Correo electrónico (opcional)</label>
+        <input id="f-mail" type="email" autocomplete="email" placeholder="nombre@correo.cl" value="${esc(fdata.correo)}" oninput="fdata.correo=this.value;this.classList.remove('mal')"></div>
+    </div>
+    <span class="ayuda">* Obligatorio · el RUT se valida con su dígito verificador.</span>
+  </div>
+
+  <div class="fila">
+    <div><label for="fecha">Fecha</label>
+      <select id="fecha" onchange="fidx=+this.value;selIni=null;render()">${FECHAS.map((f,i)=>`<option value="${i}" ${i===fidx?'selected':''}>${etiquetaFecha(i)}</option>`).join('')}</select></div>
+    ${e.max>1?`<div><label for="dur">Bloques seguidos (1 hora cada uno)</label>
+      <select id="dur" onchange="n=+this.value;render()">${[1,2,3].map(k=>`<option value="${k}" ${k===n?'selected':''}>${k} ${k>1?'bloques':'bloque'}</option>`).join('')}</select></div>`:''}
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button type="button" class="btn" onclick="reservar()">Confirmar reserva</button>
+      <button type="button" class="btn sec" onclick="reservaAhora()">Reservar el bloque actual y probar el timeout</button>
+    </div>
+  </div>
+
+  <div class="slots">${slots}</div>
+  <div class="leyenda">
+    <span><i style="background:var(--c1)"></i>Libre</span>
+    <span><i style="background:var(--bad-bg);border:1px solid var(--bad)"></i>Ocupado</span>
+    <span><i style="background:var(--ok-bg);border:1px solid var(--ok)"></i>Tu reserva</span>
+    <span><i style="outline:2px dashed var(--ink)"></i>Bloque actual</span>
+  </div></div>`;
+}
+function marcar(id){ const el=$('#'+id); if(el){ el.classList.add('mal'); el.focus(); } }
+function datosOk(){
+  $('#f-nombre')&&$('#f-nombre').classList.remove('mal');
+  $('#f-rut')&&$('#f-rut').classList.remove('mal');
+  $('#f-prof')&&$('#f-prof').classList.remove('mal');
+  $('#f-mail')&&$('#f-mail').classList.remove('mal');
+  if(fdata.nombre.trim().length<3){ toast('Escribe tu nombre completo.','b'); marcar('f-nombre'); return false; }
+  if(!rutValido(fdata.rut)){ toast('El RUT no es válido. Usa el formato 12.345.678-5.','b'); marcar('f-rut'); return false; }
+  if(fdata.prof.trim().length<2){ toast('Indica tu profesión o área.','b'); marcar('f-prof'); return false; }
+  if(fdata.correo.trim() && !correoValido(fdata.correo)){ toast('El correo no tiene un formato válido.','b'); marcar('f-mail'); return false; }
+  return true;
+}
+function crear(eid,ini,cant){
+  const e=ESPACIOS.find(x=>x.id===eid);
+  if(ini===null||ini===undefined){ toast('Selecciona un bloque horario libre.','b'); return; }
+  if(cant>e.max){ toast(`Este espacio permite hasta ${e.max} ${e.max>1?'bloques seguidos':'bloque'} de 1 hora.`,'b'); return; }
+  if(ini+cant*H>finDia(fidx)){ toast('La reserva no puede cruzar la medianoche. Elige menos bloques.','b'); return; }
+  if(Array.from({length:cant},(_,k)=>ocupa(eid,ini+k*H)).some(Boolean)){ toast('Ese bloque ya está ocupado por otra reserva. Elige otro horario.','b'); return; }
+  if(!datosOk()) return;
+  const rn=rutNormalizado(fdata.rut).split('-');
+  const p={nombre:fdata.nombre.trim(), rut:puntosRut(rn[0])+'-'+rn[1].toLowerCase(),
+           profesion:fdata.prof.trim(), correo:fdata.correo.trim()};
+  const r={id:++seq, quien:p.nombre, p, esp:eid, ini, n:cant, estado:'confirmada',
+           plazo:Date.now()+TIMEOUT_SEG*1000, ci:null, co:null, otro:false, act:Date.now()};
+  res.push(r);
+  reg('confirmada', r, p.nombre, 'Reserva creada ('+hh(ini)+' a '+hh(ini+cant*H)+') · RUT '+p.rut+' · '+p.profesion);
+  toast('Reserva confirmada a nombre de '+p.nombre+'. Tienes '+TIMEOUT_SEG+' s para hacer check-in antes de que se libere.','w');
+  selIni=null; tab='mis'; nav(); render();
+}
+function reservar(){ crear(esp,selIni,n); }
+function reservaAhora(){                       // reserva el bloque actual (para probar el timeout)
+  fidx=0;
+  const h=Math.min(H_FIN-1, Math.max(H_INI, new Date().getHours()));
+  let t=iniBloque(0,h);
+  if(ocupa(esp,t)) for(let x=H_INI;x<H_FIN;x++){ const y=iniBloque(0,x); if(!ocupa(esp,y)){ t=y; break; } }
+  crear(esp,t,1);
+}
+
+/* ================= Vistas: reservas ================= */
+function tarjeta(r,admin){
+  const e=ESPACIOS.find(x=>x.id===r.esp);
+  const p=r.p||{nombre:r.quien,rut:'',profesion:'',correo:''};
+  const f=new Date(r.ini).toLocaleDateString('es-CL',{weekday:'short',day:'2-digit',month:'2-digit'});
+  const quien=admin
+    ? `<div class="persona"><b>${esc(p.nombre)}</b>${p.rut?' · '+esc(p.rut):''}${p.profesion?' · '+esc(p.profesion):''}${p.correo?'<br>'+esc(p.correo):''}</div>`
+    : `<div class="persona">A nombre de <b>${esc(p.nombre)}</b>${p.rut?' · '+esc(p.rut):''}</div>`;
+  const acc=[];
+  if(r.estado==='confirmada'){
+    acc.push(`<button type="button" class="btn" onclick="accion(${r.id},'checkin',${admin})">${admin?'Check-in (recepción)':'Hacer check-in'}</button>`);
+    acc.push(`<button type="button" class="btn sec" onclick="accion(${r.id},'cancelar',${admin})">Cancelar</button>`);
+  }
+  if(r.estado==='en_uso') acc.push(`<button type="button" class="btn" onclick="accion(${r.id},'checkout',${admin})">${admin?'Check-out (recepción)':'Hacer check-out'}</button>`);
+  const cd = (r.estado==='confirmada'&&r.plazo) ? `<div class="cd" data-p="${r.plazo}"></div><div class="bar"><i></i></div>` : '';
+  return `<div class="res"><div><b>${e.nombre}</b> · ${e.piso}<br>${quien}
+    ${f} · ${hh(r.ini)} a ${hh(r.ini+r.n*H)} (${r.n} h) <span class="tag t-${r.estado}">${ETIQ[r.estado]}</span>${cd}</div>
+    <div>${acc.join(' ')}</div></div>`;
+}
+function vMis(){
+  const m=res.filter(r=>!r.otro);
+  $('#vista').innerHTML=`<div class="card"><h2>Mis reservas</h2>
+    <p class="sub">Haz check-in al llegar. Si el plazo se vence, el sistema libera el bloque solo.</p>
+    ${m.length ? m.slice().reverse().map(r=>tarjeta(r,false)).join('') : '<p class="vacio">Aún no tienes reservas. Ve a Reservar y elige un bloque.</p>'}</div>`;
+}
+function vTodas(){
+  $('#vista').innerHTML=`<div class="card"><h2>Todas las reservas</h2>
+    <p class="sub">Recepción puede registrar check-in y check-out como respaldo si alguien no tiene dispositivo.</p>
+    ${res.slice().reverse().map(r=>tarjeta(r,true)).join('') || '<p class="vacio">No hay reservas.</p>'}</div>`;
+}
+function accion(id,a,admin){
+  const r=res.find(x=>x.id===id); if(!r) return;
+  const actor=admin?'Recepción':'Tú';
+  if(a==='checkin'){
+    if(r.estado!=='confirmada'){ toast('El plazo venció y el bloque ya fue liberado.','b'); return; }
+    r.estado='en_uso'; r.ci=Date.now();
+    reg('check-in',r,actor,'Llegada registrada'); toast('Check-in registrado. La reserva pasa a En uso.');
+  }
+  if(a==='checkout'){
+    r.estado='finalizada'; r.co=Date.now();
+    reg('check-out',r,actor,'Salida registrada y espacio liberado'); toast('Check-out registrado. El espacio quedó libre.');
+  }
+  if(a==='cancelar'){
+    if(!confirm('¿Seguro que quieres cancelar esta reserva? El bloque quedará liberado para otra persona.')) return;
+    r.estado='cancelada'; r.plazo=null;
+    reg('cancelada',r,actor,'Cancelada por el usuario; cupo liberado'); toast('Reserva cancelada y bloque liberado.');
+  }
+  r.act=Date.now();
+  render();
+}
+
+/* ================= Vistas: administración ================= */
+function vPanel(){
+  const c={}; res.forEach(r=>c[r.estado]=(c[r.estado]||0)+1);
+  const fin=(c.finalizada||0)+(c.en_uso||0)+HISTORICAS.finalizada;
+  const expHoras=res.filter(r=>r.estado==='expirada').reduce((s,r)=>s+r.n,0)+HISTORICAS.expirada;
+  const tot=fin+expHoras;
+  const ocup=ESPACIOS.map(e=>({n:e.nombre, v:res.filter(r=>r.esp===e.id&&ACTIVAS.includes(r.estado)).reduce((s,r)=>s+r.n,0)}));
+  const mx=Math.max(1,...ocup.map(o=>o.v));
+  $('#vista').innerHTML=`<div class="kpis">
+    <div class="kpi"><b>${res.filter(r=>ACTIVAS.includes(r.estado)).length}</b><span>Reservas activas ahora</span></div>
+    <div class="kpi"><b>${Math.round(fin/tot*100)}%</b><span>Tasa de check-in</span></div>
+    <div class="kpi"><b>${Math.round(expHoras/tot*100)}%</b><span>Tasa de inasistencia</span></div>
+    <div class="kpi"><b>${expHoras} h</b><span>Horas liberadas por timeout</span></div></div>
+  <div class="card">
+    <div class="fila" style="align-items:center"><h3 style="flex:1">Bloques activos por espacio</h3>
+      <button type="button" class="btn sec" onclick="reiniciarDemo()">Reiniciar demo</button></div>
+    ${ocup.map(o=>`<div class="barra"><span class="n">${o.n}</span><span class="t"><i style="width:${o.v/mx*100}%"></i></span><span>${o.v} h</span></div>`).join('')}
+    <p class="sub" style="margin-top:12px">Las cifras incluyen un historial de ejemplo (${HISTORICAS.finalizada} reservas con asistencia y ${HISTORICAS.expirada} horas liberadas). Prueba reservar sin hacer check-in y mira cómo cambian.</p>
+  </div>`;
+}
+function vBitacora(){
+  $('#vista').innerHTML=`<div class="card"><h2>Bitácora de cambios</h2>
+    <p class="sub">Cada cambio de estado queda registrado con hora, responsable y motivo.</p>
+    <div class="scroll"><table><thead><tr><th>Hora</th><th>Evento</th><th>Reserva</th><th>Responsable</th><th>Detalle</th></tr></thead>
+    <tbody>${log.map(l=>`<tr><td>${new Date(l.ts).toLocaleTimeString('es-CL')}</td><td><b>${esc(l.ev)}</b></td><td>#${l.res}</td><td>${esc(l.actor)}</td><td>${esc(l.txt)}</td></tr>`).join('')}</tbody></table></div></div>`;
+}
+
+/* ================= Motor: timeout y cuenta regresiva ================= */
+function motor(){
+  const t=Date.now(); let cambio=false;
+  res.forEach(r=>{
+    if(r.estado==='confirmada' && r.plazo && t>r.plazo){
+      r.estado='expirada'; r.plazo=null; r.act=Date.now();
+      reg('expirada',r,'Sistema','Sin check-in en el plazo; cupo liberado');
+      toast('Tu reserva expiró por falta de check-in y el cupo quedó libre.','w');
+      cambio=true;
+    }
+  });
+  if(cambio) render();
+  document.querySelectorAll('.cd').forEach(e=>{
+    const p=+e.dataset.p, s=Math.max(0,Math.ceil((p-t)/1000));
+    e.textContent='Plazo de check-in: '+s+' s';
+    const bar=e.nextElementSibling && e.nextElementSibling.firstElementChild;
+    if(bar) bar.style.width=Math.min(100,Math.max(0,(p-t)/(TIMEOUT_SEG*10)))+'%';
+  });
+}
+function render(){ ({reservar:vReservar, mis:vMis, panel:vPanel, todas:vTodas, bitacora:vBitacora})[tab](); }
+
+/* ================= Arranque ================= */
+$('#tm').textContent=TIMEOUT_SEG;
+$('#demo-donde').textContent = SUPABASE_ON ? 'en Supabase y en tu navegador' : 'en tu navegador';
+iniciarDatos();
+nav(); render();
+setInterval(motor,500);
+if(SUPABASE_ON){
+  sbCargar()
+    .then(hubo=>{ if(hubo) render(); })
+    .catch(()=>toast('No se pudo conectar con Supabase. Siguen los datos locales.','w'));
+}
+</script>
+</body>
+</html>
