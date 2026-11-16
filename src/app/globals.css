@@ -1,0 +1,160 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ===================== Tokens de tema (claro / oscuro) ===================== */
+:root {
+  --c-base: 255 255 255;
+  --c-surface: 255 255 255;
+  --c-section: 234 246 251;
+  --c-ink: 31 58 77;
+  --c-mute: 90 114 133;
+  --c-line: 220 239 245;
+  --c-edge: 191 230 240;
+  --c-brand: 31 169 182;
+  --c-brand-deep: 18 128 140;
+  --c-onbrand: 255 255 255;
+  --c-brand-bg: 234 246 251;
+  --c-alert: 138 82 0;
+  --c-alert-bg: 253 243 226;
+  --c-alert-line: 240 198 122;
+  --c-bad: 156 59 54;
+  --c-bad-bg: 251 228 226;
+  --c-ok: 23 96 63;
+  --c-ok-bg: 220 244 234;
+  --c-focus: 14 107 117;
+}
+
+.dark {
+  --c-base: 13 32 41;
+  --c-surface: 20 45 56;
+  --c-section: 17 38 47;
+  --c-ink: 232 244 248;
+  --c-mute: 167 195 207;
+  --c-line: 39 74 89;
+  --c-edge: 54 96 110;
+  --c-brand: 99 201 208;
+  --c-brand-deep: 127 219 228;
+  --c-onbrand: 8 38 44;
+  --c-brand-bg: 24 48 58;
+  --c-alert: 240 177 90;
+  --c-alert-bg: 58 44 21;
+  --c-alert-line: 122 90 36;
+  --c-bad: 232 154 147;
+  --c-bad-bg: 58 32 30;
+  --c-ok: 126 214 174;
+  --c-ok-bg: 20 51 39;
+  --c-focus: 143 227 234;
+}
+
+@layer base {
+  html {
+    transition: background-color 200ms ease, color 200ms ease;
+  }
+  body {
+    @apply bg-base text-ink antialiased;
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  h1, h2, h3 {
+    @apply font-bold;
+  }
+  h1 { @apply text-2xl; }
+  h2 { @apply text-xl; }
+  h3 { @apply text-base; }
+  ::selection {
+    background: rgb(var(--c-brand) / 0.35);
+  }
+}
+
+@layer components {
+  .contenedor {
+    @apply mx-auto w-full max-w-6xl px-4 sm:px-6;
+  }
+  .card {
+    @apply rounded-card border border-edge bg-surface p-4 shadow-sm sm:p-5;
+  }
+  .panel {
+    @apply rounded-card border border-edge bg-section p-4 sm:p-5;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border-0 bg-brand-deep px-4 py-2 font-semibold text-onbrand transition-colors disabled:cursor-not-allowed disabled:opacity-45;
+  }
+  .btn:hover:not(:disabled) {
+    filter: brightness(1.06);
+  }
+  .btn-sec {
+    @apply border border-edge bg-surface text-brand-deep hover:bg-brandbg;
+  }
+  .btn-danger {
+    @apply bg-bad text-white;
+  }
+  .input {
+    @apply w-full max-w-full rounded-lg border border-edge bg-surface px-3 py-2 text-ink;
+  }
+  .input::placeholder {
+    color: rgb(var(--c-mute) / 0.7);
+  }
+  .input:focus {
+    outline: 2px solid rgb(var(--c-focus));
+    outline-offset: 1px;
+  }
+  .input-mal {
+    @apply border-bad bg-badbg;
+  }
+  label.etiqueta {
+    @apply mb-1 block text-sm text-mute;
+  }
+  .tag {
+    @apply inline-block rounded-full px-2.5 py-0.5 text-xs font-bold;
+  }
+  .t-pendiente { @apply bg-brandbg text-brand-deep; }
+  .t-confirmada { @apply bg-brandbg text-brand-deep; }
+  .t-checkin { @apply bg-okbg text-ok; }
+  .t-expirada { @apply bg-alertbg text-alert; }
+  .t-cancelada { @apply bg-badbg text-bad; }
+  .t-finalizada { @apply bg-section text-mute; }
+
+  .nav-link {
+    @apply rounded-lg px-3 py-2 font-semibold text-mute transition-colors hover:text-brand-deep;
+  }
+  .nav-link-activo {
+    @apply bg-brandbg text-brand-deep;
+  }
+  .theme-toggle {
+    @apply rounded-lg border border-edge bg-surface px-3 py-1.5 text-sm font-semibold text-mute transition-colors hover:text-brand-deep;
+  }
+  .leyenda-dot {
+    @apply inline-block h-3 w-3 rounded;
+  }
+}
+
+/* Foco visible en todo lo interactivo */
+a:focus-visible,
+button:focus-visible,
+select:focus-visible,
+input:focus-visible,
+summary:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 3px solid rgb(var(--c-focus));
+  outline-offset: 2px;
+}
+
+/* Animaciones sutiles (se desactivan con prefers-reduced-motion) */
+@keyframes aparecer {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+.aparecer {
+  animation: aparecer 260ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

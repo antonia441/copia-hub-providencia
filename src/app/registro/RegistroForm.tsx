@@ -1,0 +1,286 @@
+'use client';
+
+import { useActionState } from 'react';
+import Link from 'next/link';
+import { register, type EstadoForm } from '@/app/auth/actions';
+import {
+  ACTIVIDADES_PROVIDENCIA,
+  COMUNAS_RM,
+  GENEROS,
+  OCUPACIONES,
+} from '@/lib/constantes';
+import { formatearCelular, formatearRut } from '@/lib/validacion';
+
+const inicial: EstadoForm = {};
+
+export function RegistroForm() {
+  const [estado, action, pendiente] = useActionState(register, inicial);
+  const valores = estado.valores ?? {};
+  const errores = estado.errores ?? {};
+
+  const ocupacionSel = OCUPACIONES.find((o) => o.valor === valores.ocupacion);
+
+  return (
+    <form
+      key={JSON.stringify(valores)}
+      action={action}
+      className="card aparecer space-y-4"
+      aria-describedby={estado.error ? 'error-global' : undefined}
+    >
+      {estado.error && (
+        <p id="error-global" role="alert" className="rounded-lg bg-badbg px-3 py-2 text-sm text-bad">
+          {estado.error}
+        </p>
+      )}
+      {estado.aviso && (
+        <p role="status" className="rounded-lg bg-okbg px-3 py-2 text-sm text-ok">
+          {estado.aviso}
+        </p>
+      )}
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label htmlFor="rut" className="etiqueta">
+            RUT *
+          </label>
+          <input
+            id="rut"
+            name="rut"
+            className={`input ${errores.rut ? 'input-mal' : ''}`}
+            placeholder="12.345.678-5"
+            defaultValue={valores.rut ?? ''}
+            onBlur={(e) => {
+              if (e.target.value.trim()) e.target.value = formatearRut(e.target.value);
+            }}
+            aria-invalid={!!errores.rut}
+            aria-describedby={errores.rut ? 'err-rut' : undefined}
+          />
+          {errores.rut && (
+            <p id="err-rut" className="mt-1 text-xs text-bad">
+              {errores.rut}
+            </p>
+          )}
+        </div>
+
+        <div>
+          <label htmlFor="nombre_completo" className="etiqueta">
+            Nombre completo *
+          </label>
+          <input
+            id="nombre_completo"
+            name="nombre_completo"
+            autoComplete="name"
+            className={`input ${errores.nombre_completo ? 'input-mal' : ''}`}
+            defaultValue={valores.nombre_completo ?? ''}
+            aria-invalid={!!errores.nombre_completo}
+            aria-describedby={errores.nombre_completo ? 'err-nombre' : undefined}
+          />
+          {errores.nombre_completo && (
+            <p id="err-nombre" className="mt-1 text-xs text-bad">
+              {errores.nombre_completo}
+            </p>
+          )}
+        </div>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label htmlFor="correo" className="etiqueta">
+            Correo electrónico *
+          </label>
+          <input
+            id="correo"
+            name="correo"
+            type="email"
+            autoComplete="email"
+            className={`input ${errores.correo ? 'input-mal' : ''}`}
+            placeholder="nombre@correo.cl"
+            defaultValue={valores.correo ?? ''}
+            aria-invalid={!!errores.correo}
+            aria-describedby={errores.correo ? 'err-correo' : undefined}
+          />
+          {errores.correo && (
+            <p id="err-correo" className="mt-1 text-xs text-bad">
+              {errores.correo}
+            </p>
+          )}
+        </div>
+
+        <div>
+          <label htmlFor="celular" className="etiqueta">
+            Celular *
+          </label>
+          <input
+            id="celular"
+            name="celular"
+            inputMode="tel"
+            autoComplete="tel"
+            placeholder="+56 9 XXXX XXXX"
+            className={`input ${errores.celular ? 'input-mal' : ''}`}
+            defaultValue={valores.celular ?? ''}
+            onBlur={(e) => {
+              if (e.target.value.trim()) e.target.value = formatearCelular(e.target.value);
+            }}
+            aria-invalid={!!errores.celular}
+            aria-describedby={errores.celular ? 'err-celular' : undefined}
+          />
+          {errores.celular && (
+            <p id="err-celular" className="mt-1 text-xs text-bad">
+              {errores.celular}
+            </p>
+          )}
+        </div>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label htmlFor="comuna" className="etiqueta">
+            Comuna *
+          </label>
+          <input
+            id="comuna"
+            name="comuna"
+            list="lista-comunas"
+            className={`input ${errores.comuna ? 'input-mal' : ''}`}
+            placeholder="Escribe o elige tu comuna"
+            defaultValue={valores.comuna ?? ''}
+            aria-invalid={!!errores.comuna}
+            aria-describedby={errores.comuna ? 'err-comuna' : undefined}
+          />
+          <datalist id="lista-comunas">
+            {COMUNAS_RM.map((c) => (
+              <option key={c} value={c} />
+            ))}
+          </datalist>
+          {errores.comuna && (
+            <p id="err-comuna" className="mt-1 text-xs text-bad">
+              {errores.comuna}
+            </p>
+          )}
+        </div>
+
+        <div>
+          <label htmlFor="actividad_providencia" className="etiqueta">
+            ¿Qué actividad realizas en la comuna de Providencia? *
+          </label>
+          <select
+            id="actividad_providencia"
+            name="actividad_providencia"
+            className={`input ${errores.actividad_providencia ? 'input-mal' : ''}`}
+            defaultValue={valores.actividad_providencia ?? ''}
+            aria-invalid={!!errores.actividad_providencia}
+          >
+            <option value="">Selecciona una opción</option>
+            {ACTIVIDADES_PROVIDENCIA.map((a) => (
+              <option key={a.valor} value={a.valor}>
+                {a.etiqueta}
+              </option>
+            ))}
+          </select>
+          {errores.actividad_providencia && (
+            <p className="mt-1 text-xs text-bad">{errores.actividad_providencia}</p>
+          )}
+        </div>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label htmlFor="ocupacion" className="etiqueta">
+            ¿A qué se dedica? *
+          </label>
+          <select
+            id="ocupacion"
+            name="ocupacion"
+            className={`input ${errores.ocupacion ? 'input-mal' : ''}`}
+            defaultValue={valores.ocupacion ?? ''}
+            aria-invalid={!!errores.ocupacion}
+            aria-describedby="desc-ocupacion"
+          >
+            <option value="">Selecciona una opción</option>
+            {OCUPACIONES.map((o) => (
+              <option key={o.valor} value={o.valor}>
+                {o.etiqueta}
+              </option>
+            ))}
+          </select>
+          <p id="desc-ocupacion" className="mt-1 min-h-5 text-xs text-mute">
+            {ocupacionSel?.descripcion ?? ''}
+          </p>
+          {errores.ocupacion && (
+            <p className="mt-1 text-xs text-bad">{errores.ocupacion}</p>
+          )}
+        </div>
+
+        <div>
+          <label htmlFor="genero" className="etiqueta">
+            Género *
+          </label>
+          <select
+            id="genero"
+            name="genero"
+            className={`input ${errores.genero ? 'input-mal' : ''}`}
+            defaultValue={valores.genero ?? ''}
+            aria-invalid={!!errores.genero}
+          >
+            <option value="">Selecciona una opción</option>
+            {GENEROS.map((g) => (
+              <option key={g.valor} value={g.valor}>
+                {g.etiqueta}
+              </option>
+            ))}
+          </select>
+          {errores.genero && (
+            <p className="mt-1 text-xs text-bad">{errores.genero}</p>
+          )}
+        </div>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label htmlFor="password" className="etiqueta">
+            Contraseña *
+          </label>
+          <input
+            id="password"
+            name="password"
+            type="password"
+            autoComplete="new-password"
+            className={`input ${errores.password ? 'input-mal' : ''}`}
+            aria-invalid={!!errores.password}
+          />
+          {errores.password && (
+            <p className="mt-1 text-xs text-bad">{errores.password}</p>
+          )}
+        </div>
+
+        <div>
+          <label htmlFor="confirmar" className="etiqueta">
+            Repite la contraseña *
+          </label>
+          <input
+            id="confirmar"
+            name="confirmar"
+            type="password"
+            autoComplete="new-password"
+            className={`input ${errores.confirmar ? 'input-mal' : ''}`}
+            aria-invalid={!!errores.confirmar}
+          />
+          {errores.confirmar && (
+            <p className="mt-1 text-xs text-bad">{errores.confirmar}</p>
+          )}
+        </div>
+      </div>
+
+      <button type="submit" className="btn w-full" disabled={pendiente}>
+        {pendiente ? 'Creando cuenta…' : 'Crear cuenta'}
+      </button>
+
+      <p className="text-center text-sm text-mute">
+        ¿Ya tienes cuenta?{' '}
+        <Link href="/login" className="font-semibold text-brand-deep underline">
+          Inicia sesión
+        </Link>
+      </p>
+    </form>
+  );
+}

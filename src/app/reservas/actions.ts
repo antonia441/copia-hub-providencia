@@ -1,0 +1,244 @@
+'use server';
+
+import { redirect } from 'next/navigation';
+import { revalidatePath } from 'next/cache';
+import { checkinTimeoutSegundos, requireUser } from '@/lib/auth';
+import { createSupabaseServer } from '@/lib/supabase/server';
+import { validarHorarioReserva } from '@/lib/horario-servidor';
+import { snapshotDelPerfil, versionLegalActual } from '@/lib/reservas';
+
+export interface EstadoAccion {
+  error?: string;
+  ok?: boolean;
+}
+
+function mensajeErrorPostgres(msg: string): string {
+  const m = msg.toLowerCase();
+  if (m.includes('reservas_sin_solape_excl') || m.includes('exclusion')) {
+    return 'Ese bloque acaba de ser reservado por otra persona. Elige otro horario.';
+  }
+  if (m.includes('horario') || m.includes('viernes') || m.includes('medianoche')
+    || m.includes('apertura') || m.includes('cierre') || m.includes('lunes')) {
+    return msg;
+  }
+  if (m.includes('aceptaciones_obligatorias')) {
+    return 'Debes aceptar las tres declaraciones legales para reservar.';
+  }
+  if (m.includes('unique') || m.includes('duplicate')) {
+    return 'Los datos ya están registrados con otra cuenta.';
+  }
+  return 'No se pudo completar la operación. Inténtalo nuevamente.';
+}
+
+/** Inserta la bitácora; no debe romper la transacción principal si falla. */
+async function registrarEvento(
+  supabase: Awaited<ReturnType<typeof createSupabaseServer>>,
+  reservaId: number,
+  evento: string,
+  actor: string,
+  detalle?: string,
+) {
+  try {
+    await supabase.from('reservation_events').insert({
+      reservation_id: reservaId,
+      evento,
+      actor,
+      detalle: detalle ?? null,
+    });
+  } catch {
+    /* la bitácora es best-effort desde el punto de vista de la acción */
+  }
+}
+
+export async function crearReserva(
+  _prev: EstadoAccion,
+  formData: FormData,
+): Promise<EstadoAccion> {
+  const { perfil } = await requireUser();
+  const supabase = await createSupabaseServer();
+
+  const spaceId = Number(formData.get('space_id'));
+  const fecha = String(formData.get('fecha') ?? '');
+  const inicioIso = String(formData.get('inicio') ?? '');
+  const finIso = String(formData.get('fin') ?? '');
+  const aceptaDatos = formData.get('acepta_datos') === 'true';
+  const aceptaImagen = formData.get('acepta_imagen') === 'true';
+  const aceptaResponsabilidad = formData.get('acepta_responsabilidad') === 'true';
+
+  if (!spaceId || !fecha || !inicioIso || !finIso) {
+    return { error: 'Selecciona el espacio, la fecha y un bloque horario.' };
+  }
+
+  // Las tres declaraciones son obligatorias (también lo exige la BD).
+  if (!aceptaDatos || !aceptaImagen || !aceptaResponsabilidad) {
+    return { error: 'Debes aceptar las tres declaraciones legales para reservar.' };
+  }
+
+  const { error: errorHorario } = validarHorarioReserva({
+    fecha,
+    inicioIso,
+    finIso,
+  });
+  if (errorHorario) return { error: errorHorario };
+
+  const { data: espacio, error: errorEspacio } = await supabase
+    .from('spaces')
+    .select('*')
+    .eq('id', spaceId)
+    .eq('activo', true)
+    .maybeSingle();
+  if (errorEspacio || !espacio) {
+    return { error: 'El espacio seleccionado no está disponible.' };
+  }
+
+  const { data: solapes } = await supabase
+    .from('reservations')
+    .select('id')
+    .eq('space_id', spaceId)
+    .in('estado', ['pendiente', 'confirmada', 'checkin'])
+    .lt('inicio', finIso)
+    .gt('fin', inicioIso)
+    .limit(1);
+  if (solapes && solapes.length > 0) {
+    return { error: 'Ese bloque ya está ocupado. Elige otro horario.' };
+  }
+
+  const { data: legales } = await supabase
+    .from('legal_texts')
+    .select('clave, version, texto')
+    .eq('vigente', true);
+  const legalVersion = versionLegalActual((legales ?? []) as { clave: string; version: string; texto: string }[]);
+
+  const ahora = new Date().toISOString();
+  const { data: creada, error } = await supabase
+    .from('reservations')
+    .insert({
+      user_id: perfil.id,
+      space_id: spaceId,
+      inicio: inicioIso,
+      fin: finIso,
+      estado: 'confirmada',
+      snapshot: snapshotDelPerfil(perfil),
+      rut: perfil.rut,
+      nombre_completo: perfil.nombre_completo,
+      correo: perfil.correo,
+      comuna: perfil.comuna,
+      actividad_providencia: perfil.actividad_providencia,
+      celular: perfil.celular,
+      ocupacion: perfil.ocupacion,
+      genero: perfil.genero,
+      acepta_datos: true,
+      acepta_imagen: true,
+      acepta_responsabilidad: true,
+      aceptado_at: ahora,
+      legal_version: legalVersion,
+    })
+    .select('id')
+    .single();
+
+  if (error || !creada) {
+    return { error: mensajeErrorPostgres(error?.message ?? '') };
+  }
+
+  await registrarEvento(
+    supabase,
+    creada.id,
+    'creada',
+    perfil.nombre_completo,
+    `Reserva creada por ${perfil.nombre_completo} (RUT ${perfil.rut})`,
+  );
+
+  revalidatePath('/mis-reservas');
+  redirect('/mis-reservas');
+}
+
+export async function hacerCheckin(_prev: EstadoAccion, formData: FormData): Promise<EstadoAccion> {
+  const { perfil } = await requireUser();
+  const supabase = await createSupabaseServer();
+  const id = Number(formData.get('id'));
+
+  const { data: r } = await supabase
+    .from('reservations')
+    .select('*')
+    .eq('id', id)
+    .maybeSingle();
+  if (!r) return { error: 'No encontramos esa reserva.' };
+
+  const timeout = checkinTimeoutSegundos() * 1000;
+  const plazo = new Date(r.inicio).getTime() + timeout;
+  if (Date.now() > plazo) {
+    await supabase.rpc('marcar_expiradas', { timeout_segundos: Math.round(timeout / 1000) });
+    return { error: 'La reserva expiró por falta de check-in y el cupo quedó libre.' };
+  }
+  if (r.estado !== 'confirmada') {
+    return { error: 'Esta reserva ya no está en estado confirmada.' };
+  }
+
+  const { error } = await supabase
+    .from('reservations')
+    .update({ estado: 'checkin', checkin_at: new Date().toISOString() })
+    .eq('id', id)
+    .eq('estado', 'confirmada');
+  if (error) return { error: mensajeErrorPostgres(error.message) };
+
+  await registrarEvento(supabase, id, 'checkin', perfil.nombre_completo, 'Llegada registrada');
+  revalidatePath('/mis-reservas');
+  return { ok: true };
+}
+
+export async function hacerCheckout(_prev: EstadoAccion, formData: FormData): Promise<EstadoAccion> {
+  const { perfil } = await requireUser();
+  const supabase = await createSupabaseServer();
+  const id = Number(formData.get('id'));
+
+  const { data: r } = await supabase
+    .from('reservations')
+    .select('*')
+    .eq('id', id)
+    .maybeSingle();
+  if (!r) return { error: 'No encontramos esa reserva.' };
+  if (r.estado !== 'checkin') return { error: 'La reserva no está en uso.' };
+
+  const { error } = await supabase
+    .from('reservations')
+    .update({ estado: 'finalizada', checkout_at: new Date().toISOString() })
+    .eq('id', id)
+    .eq('estado', 'checkin');
+  if (error) return { error: mensajeErrorPostgres(error.message) };
+
+  await registrarEvento(supabase, id, 'finalizada', perfil.nombre_completo, 'Salida registrada y espacio liberado');
+  revalidatePath('/mis-reservas');
+  return { ok: true };
+}
+
+export async function cancelarReserva(_prev: EstadoAccion, formData: FormData): Promise<EstadoAccion> {
+  const { perfil } = await requireUser();
+  const supabase = await createSupabaseServer();
+  const id = Number(formData.get('id'));
+
+  const { data: r } = await supabase
+    .from('reservations')
+    .select('*')
+    .eq('id', id)
+    .maybeSingle();
+  if (!r) return { error: 'No encontramos esa reserva.' };
+  if (!['confirmada', 'checkin'].includes(r.estado)) {
+    return { error: 'Solo se pueden cancelar reservas confirmadas o en uso.' };
+  }
+
+  const { error } = await supabase
+    .from('reservations')
+    .update({ estado: 'cancelada', cancelada_at: new Date().toISOString() })
+    .eq('id', id);
+  if (error) return { error: mensajeErrorPostgres(error.message) };
+
+  await registrarEvento(
+    supabase,
+    id,
+    'cancelada',
+    perfil.nombre_completo,
+    'Cancelada por el usuario; cupo liberado',
+  );
+  revalidatePath('/mis-reservas');
+  return { ok: true };
+}
