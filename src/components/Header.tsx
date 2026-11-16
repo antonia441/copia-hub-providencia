@@ -34,6 +34,9 @@ export async function Header() {
               <Link href="/mis-reservas" className="nav-link">
                 Mis reservas
               </Link>
+              <Link href="/eventos" className="nav-link">
+                Eventos
+              </Link>
               <Link href="/perfil" className="nav-link">
                 Mi perfil
               </Link>
