@@ -12,6 +12,12 @@ export interface Perfil {
   celular: string;
   ocupacion: string;
   genero: string;
+  edad?: number | null;
+  como_supo_hub?: string | null;
+  como_supo_otro?: string | null;
+  activo: boolean;
+  creada_por_admin?: boolean;
+  debe_cambiar_password?: boolean;
   role: 'user' | 'admin';
   created_at: string;
   updated_at: string;
@@ -37,13 +43,21 @@ export async function getPerfil(): Promise<{
   return { user, perfil: (data as Perfil | null) ?? null };
 }
 
+/** Sesión válida sin exigir que el cambio de clave obligatorio ya se hizo. */
+async function exigirPerfil(): Promise<{ user: User; perfil: Perfil }> {
+  const { user, perfil } = await getPerfil();
+  if (!user) redirect('/login');
+  if (!perfil) redirect('/registro');
+  if (!perfil.activo) redirect('/login?inactivo=1');
+  return { user, perfil };
+}
+
 export async function requireUser(): Promise<{
   user: User;
   perfil: Perfil;
 }> {
-  const { user, perfil } = await getPerfil();
-  if (!user) redirect('/login');
-  if (!perfil) redirect('/registro');
+  const { user, perfil } = await exigirPerfil();
+  if (perfil.debe_cambiar_password) redirect('/nueva-clave');
   return { user, perfil };
 }
 
@@ -51,15 +65,10 @@ export async function requireAdmin(): Promise<{
   user: User;
   perfil: Perfil;
 }> {
-  const { user, perfil } = await getPerfil();
-  if (!user) redirect('/login');
-  if (!perfil || perfil.role !== 'admin') redirect('/mis-reservas');
+  const { user, perfil } = await exigirPerfil();
+  if (perfil.debe_cambiar_password) redirect('/nueva-clave');
+  if (perfil.role !== 'admin') redirect('/mis-reservas');
   return { user, perfil };
 }
 
-/** Segundos de check-in configurables (demo 20 · real 900). */
-export function checkinTimeoutSegundos(): number {
-  const n = Number(process.env.CHECKIN_TIMEOUT_SECONDS ?? '900');
-  if (!Number.isFinite(n) || n < 1) return 900;
-  return Math.min(n, 86400);
-}
+

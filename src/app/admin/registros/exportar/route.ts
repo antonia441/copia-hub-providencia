@@ -24,7 +24,7 @@ export async function GET(req: Request) {
   const cabecera = [
     'ID', 'Fecha inicio', 'Hora inicio', 'Fecha término', 'Hora término', 'Estado',
     'Espacio', 'RUT', 'Nombre completo', 'Correo', 'Comuna', 'Actividad en Providencia',
-    'Celular', 'Ocupación', 'Género', 'Acepta datos', 'Acepta imagen', 'Acepta responsabilidad',
+    'Celular', 'Ocupación', 'Género', 'Edad', 'Cómo supo del Hub', 'Acepta datos', 'Acepta imagen', 'Acepta responsabilidad',
     'Fecha aceptación legal', 'Versión legal', 'Check-in', 'Check-out', 'Cancelada', 'Creada',
   ];
 
@@ -45,6 +45,8 @@ export async function GET(req: Request) {
       r.celular,
       r.ocupacion,
       r.genero,
+      r.edad,
+      r.como_supo_hub === 'otro' ? r.como_supo_otro : r.como_supo_hub,
       r.acepta_datos ? 'Sí' : 'No',
       r.acepta_imagen ? 'Sí' : 'No',
       r.acepta_responsabilidad ? 'Sí' : 'No',

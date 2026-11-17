@@ -6,9 +6,13 @@ export interface Espacio {
   tipo: 'cowork' | 'sala' | 'otro';
   piso: string | null;
   capacidad: number;
+  descripcion?: string | null;
+  reglas?: string | null;
   imagen_url: string | null;
   activo: boolean;
   max_bloques: number;
+  max_horas_reserva?: number | null;
+  requiere_aprobacion?: boolean;
 }
 
 export interface Ocupacion {
@@ -35,6 +39,9 @@ export interface Reserva {
   celular: string | null;
   ocupacion: string | null;
   genero: string | null;
+  edad?: number | null;
+  como_supo_hub?: string | null;
+  como_supo_otro?: string | null;
   acepta_datos: boolean;
   acepta_imagen: boolean;
   acepta_responsabilidad: boolean;
@@ -85,5 +92,8 @@ export function snapshotDelPerfil(perfil: Perfil): Record<string, unknown> {
     celular: perfil.celular,
     ocupacion: perfil.ocupacion,
     genero: perfil.genero,
+    edad: perfil.edad ?? null,
+    como_supo_hub: perfil.como_supo_hub ?? null,
+    como_supo_otro: perfil.como_supo_otro ?? null,
   };
 }

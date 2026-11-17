@@ -1,4 +1,5 @@
-import { checkinTimeoutSegundos, requireUser } from '@/lib/auth';
+import { requireUser } from '@/lib/auth';
+import { checkinTimeoutSegundos } from '@/lib/settings';
 import { createSupabaseServer } from '@/lib/supabase/server';
 import {
   convertirLocalAUtc,
@@ -15,13 +16,19 @@ import { ReservarForm } from './ReservarForm';
 
 export const metadata = { title: 'Reservar · Hub Providencia' };
 
-export default async function ReservasPage() {
+export default async function ReservasPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const sp = await searchParams;
+  const espacioInicial = Number(sp.espacio ?? 0) || null;
   const { perfil } = await requireUser();
   const supabase = await createSupabaseServer();
 
   // Autolimpieza: expira reservas sin check-in antes de calcular la parrilla.
   await supabase.rpc('marcar_expiradas', {
-    timeout_segundos: checkinTimeoutSegundos(),
+    timeout_segundos: await checkinTimeoutSegundos(),
   });
 
   const { data: espaciosRaw } = await supabase
@@ -63,7 +70,7 @@ export default async function ReservasPage() {
         <p className="mt-1 text-mute">
           Elige el espacio, la fecha y el bloque. El calendario es compartido: nadie más
           puede tomar un bloque ya reservado. El check-in vence{' '}
-          <b className="text-ink">{checkinTimeoutSegundos()} segundos</b> después del inicio.
+          <b className="text-ink">{await checkinTimeoutSegundos()} segundos</b> después del inicio.
         </p>
       </div>
 
@@ -75,6 +82,7 @@ export default async function ReservasPage() {
           legales={JSON.parse(JSON.stringify(legales))}
           ocupacion={JSON.parse(JSON.stringify(ocupacion))}
           fechas={Array.from({ length: 7 }, (_, i) => sumarDias(hoy, i))}
+          espacioInicial={espacioInicial}
           perfil={JSON.parse(JSON.stringify(perfil))}
           versionLegal={versionLegalActual(legales)}
         />

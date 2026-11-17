@@ -1,9 +1,13 @@
 import {
   ACTIVIDADES_PROVIDENCIA,
+  COMO_SUPO_HUB,
   COMUNAS_RM,
   GENEROS,
   OCUPACIONES,
 } from './constantes';
+
+export const EDAD_MIN = 14;
+export const EDAD_MAX = 100;
 
 /* ============================ RUT chileno ============================ */
 function digitoVerificador(numero: string): string {
@@ -80,6 +84,9 @@ export interface DatosPerfil {
   celular: string;
   ocupacion: string;
   genero: string;
+  edad: string;
+  como_supo_hub: string;
+  como_supo_otro: string;
 }
 
 export const CAMPOS_REQUERIDOS: { campo: keyof DatosPerfil; etiqueta: string }[] = [
@@ -94,7 +101,7 @@ export const CAMPOS_REQUERIDOS: { campo: keyof DatosPerfil; etiqueta: string }[]
 ];
 
 export function validarPerfil(datos: Partial<DatosPerfil>): {
-  errores: Partial<Record<keyof DatosPerfil | 'password', string>>;
+  errores: Partial<Record<keyof DatosPerfil | 'password' | 'confirmar', string>>;
   valores: DatosPerfil;
 } {
   const valores: DatosPerfil = {
@@ -106,6 +113,9 @@ export function validarPerfil(datos: Partial<DatosPerfil>): {
     celular: formatearCelular(String(datos.celular ?? '')),
     ocupacion: String(datos.ocupacion ?? '').trim(),
     genero: String(datos.genero ?? '').trim(),
+    edad: String(datos.edad ?? '').trim(),
+    como_supo_hub: String(datos.como_supo_hub ?? '').trim(),
+    como_supo_otro: String(datos.como_supo_otro ?? '').trim(),
   };
   const errores: Partial<Record<keyof DatosPerfil | 'password', string>> = {};
 
@@ -132,6 +142,15 @@ export function validarPerfil(datos: Partial<DatosPerfil>): {
   }
   if (!GENEROS.some((g) => g.valor === valores.genero)) {
     errores.genero = 'Selecciona una opción válida.';
+  }
+  const edadNum = Number(valores.edad);
+  if (!valores.edad || !Number.isInteger(edadNum) || edadNum < EDAD_MIN || edadNum > EDAD_MAX) {
+    errores.edad = `Ingresa una edad entre ${EDAD_MIN} y ${EDAD_MAX} años.`;
+  }
+  if (!COMO_SUPO_HUB.some((c) => c.valor === valores.como_supo_hub)) {
+    errores.como_supo_hub = 'Selecciona una opción válida.';
+  } else if (valores.como_supo_hub === 'otro' && valores.como_supo_otro.trim().length < 3) {
+    errores.como_supo_otro = 'Cuéntanos cómo supiste del Hub.';
   }
 
   return { errores, valores };

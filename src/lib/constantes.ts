@@ -53,6 +53,15 @@ export const OCUPACIONES: { valor: string; etiqueta: string; descripcion: string
   { valor: 'consultoria', etiqueta: 'Consultoría, asesoría y formación continua', descripcion: 'Asesorías profesionales y capacitación.' },
 ];
 
+export const COMO_SUPO_HUB: { valor: string; etiqueta: string }[] = [
+  { valor: 'redes_sociales', etiqueta: 'Redes sociales' },
+  { valor: 'recomendacion', etiqueta: 'Recomendación de alguien' },
+  { valor: 'municipalidad', etiqueta: 'Municipalidad' },
+  { valor: 'pase_por_el_edificio', etiqueta: 'Pasé por el edificio' },
+  { valor: 'busqueda_internet', etiqueta: 'Búsqueda en internet' },
+  { valor: 'otro', etiqueta: 'Otro' },
+];
+
 export const GENEROS: { valor: string; etiqueta: string }[] = [
   { valor: 'mujer', etiqueta: 'Mujer' },
   { valor: 'hombre', etiqueta: 'Hombre' },

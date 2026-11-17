@@ -21,6 +21,9 @@ export async function actualizarPerfil(
     celular: String(formData.get('celular') ?? ''),
     ocupacion: String(formData.get('ocupacion') ?? ''),
     genero: String(formData.get('genero') ?? ''),
+    edad: String(formData.get('edad') ?? ''),
+    como_supo_hub: String(formData.get('como_supo_hub') ?? ''),
+    como_supo_otro: String(formData.get('como_supo_otro') ?? ''),
   };
 
   const { errores: erroresPerfil, valores } = validarPerfil(crudos);
@@ -40,6 +43,10 @@ export async function actualizarPerfil(
       celular: valores.celular,
       ocupacion: valores.ocupacion,
       genero: valores.genero,
+      edad: Number(valores.edad),
+      como_supo_hub: valores.como_supo_hub,
+      como_supo_otro:
+        valores.como_supo_hub === 'otro' ? valores.como_supo_otro.trim() : null,
     })
     .eq('id', perfil.id);
 

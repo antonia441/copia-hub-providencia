@@ -55,6 +55,12 @@ export function LoginForm() {
         {pendiente ? 'Entrando…' : 'Iniciar sesión'}
       </button>
 
+      <p className="text-center text-sm">
+        <Link href="/recuperar" className="font-semibold text-brand-deep underline">
+          ¿Olvidaste tu contraseña?
+        </Link>
+      </p>
+
       <p className="text-center text-sm text-mute">
         ¿Aún no tienes cuenta?{' '}
         <Link href="/registro" className="font-semibold text-brand-deep underline">

@@ -2,7 +2,12 @@ import { redirect } from 'next/navigation';
 import { getPerfil } from '@/lib/auth';
 import { LoginForm } from './LoginForm';
 
-export default async function LoginPage() {
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const sp = await searchParams;
   const { user, perfil } = await getPerfil();
   if (user && perfil) {
     redirect(perfil.role === 'admin' ? '/admin' : '/reservas');
@@ -16,6 +21,16 @@ export default async function LoginPage() {
           Usa tu correo y contraseña para reservar el cowork o sala.
         </p>
       </div>
+      {sp.inactivo === '1' && (
+        <p role="alert" className="w-full max-w-md rounded-lg bg-badbg px-3 py-2 text-sm text-bad">
+          Tu cuenta está inhabilitada. Contáctate con el Hub Providencia.
+        </p>
+      )}
+      {sp.restablecido === '1' && (
+        <p role="status" className="w-full max-w-md rounded-lg bg-okbg px-3 py-2 text-sm text-ok">
+          Enlace enviado. Revisa tu correo y define una nueva contraseña.
+        </p>
+      )}
       <LoginForm />
     </div>
   );

@@ -2,7 +2,8 @@
 
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
-import { checkinTimeoutSegundos, requireUser } from '@/lib/auth';
+import { requireUser } from '@/lib/auth';
+import { checkinTimeoutSegundos } from '@/lib/settings';
 import { createSupabaseServer } from '@/lib/supabase/server';
 import { validarHorarioReserva } from '@/lib/horario-servidor';
 import { snapshotDelPerfil, versionLegalActual } from '@/lib/reservas';
@@ -110,6 +111,9 @@ export async function crearReserva(
   const legalVersion = versionLegalActual((legales ?? []) as { clave: string; version: string; texto: string }[]);
 
   const ahora = new Date().toISOString();
+  const estadoInicial = (espacio as { requiere_aprobacion?: boolean }).requiere_aprobacion
+    ? 'pendiente_aprobacion'
+    : 'confirmada';
   const { data: creada, error } = await supabase
     .from('reservations')
     .insert({
@@ -117,7 +121,7 @@ export async function crearReserva(
       space_id: spaceId,
       inicio: inicioIso,
       fin: finIso,
-      estado: 'confirmada',
+      estado: estadoInicial,
       snapshot: snapshotDelPerfil(perfil),
       rut: perfil.rut,
       nombre_completo: perfil.nombre_completo,
@@ -127,6 +131,9 @@ export async function crearReserva(
       celular: perfil.celular,
       ocupacion: perfil.ocupacion,
       genero: perfil.genero,
+      edad: Number(perfil.edad) || null,
+      como_supo_hub: perfil.como_supo_hub ?? null,
+      como_supo_otro: perfil.como_supo_hub === 'otro' ? perfil.como_supo_otro : null,
       acepta_datos: true,
       acepta_imagen: true,
       acepta_responsabilidad: true,
@@ -164,7 +171,7 @@ export async function hacerCheckin(_prev: EstadoAccion, formData: FormData): Pro
     .maybeSingle();
   if (!r) return { error: 'No encontramos esa reserva.' };
 
-  const timeout = checkinTimeoutSegundos() * 1000;
+  const timeout = await checkinTimeoutSegundos() * 1000;
   const plazo = new Date(r.inicio).getTime() + timeout;
   if (Date.now() > plazo) {
     await supabase.rpc('marcar_expiradas', { timeout_segundos: Math.round(timeout / 1000) });

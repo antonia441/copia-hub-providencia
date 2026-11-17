@@ -5,11 +5,12 @@ import Link from 'next/link';
 import { register, type EstadoForm } from '@/app/auth/actions';
 import {
   ACTIVIDADES_PROVIDENCIA,
+  COMO_SUPO_HUB,
   COMUNAS_RM,
   GENEROS,
   OCUPACIONES,
 } from '@/lib/constantes';
-import { formatearCelular, formatearRut } from '@/lib/validacion';
+import { EDAD_MAX, EDAD_MIN, formatearCelular, formatearRut } from '@/lib/validacion';
 
 const inicial: EstadoForm = {};
 
@@ -234,6 +235,54 @@ export function RegistroForm() {
           )}
         </div>
       </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label htmlFor="edad" className="etiqueta">Edad *</label>
+          <input
+            id="edad"
+            name="edad"
+            type="number"
+            inputMode="numeric"
+            min={EDAD_MIN}
+            max={EDAD_MAX}
+            className={`input ${errores.edad ? 'input-mal' : ''}`}
+            defaultValue={valores.edad ?? ''}
+            aria-invalid={!!errores.edad}
+          />
+          {errores.edad && <p className="mt-1 text-xs text-bad">{errores.edad}</p>}
+        </div>
+        <div>
+          <label htmlFor="como_supo_hub" className="etiqueta">¿Cómo supiste del Hub? *</label>
+          <select
+            id="como_supo_hub"
+            name="como_supo_hub"
+            className={`input ${errores.como_supo_hub ? 'input-mal' : ''}`}
+            defaultValue={valores.como_supo_hub ?? ''}
+            aria-invalid={!!errores.como_supo_hub}
+          >
+            <option value="">Selecciona una opción</option>
+            {COMO_SUPO_HUB.map((c) => (
+              <option key={c.valor} value={c.valor}>{c.etiqueta}</option>
+            ))}
+          </select>
+          {errores.como_supo_hub && <p className="mt-1 text-xs text-bad">{errores.como_supo_hub}</p>}
+        </div>
+      </div>
+
+      {valores.como_supo_hub === 'otro' && (
+        <div>
+          <label htmlFor="como_supo_otro" className="etiqueta">Cuéntanos cómo supiste del Hub *</label>
+          <input
+            id="como_supo_otro"
+            name="como_supo_otro"
+            className={`input ${errores.como_supo_otro ? 'input-mal' : ''}`}
+            defaultValue={valores.como_supo_otro ?? ''}
+            aria-invalid={!!errores.como_supo_otro}
+          />
+          {errores.como_supo_otro && <p className="mt-1 text-xs text-bad">{errores.como_supo_otro}</p>}
+        </div>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div>

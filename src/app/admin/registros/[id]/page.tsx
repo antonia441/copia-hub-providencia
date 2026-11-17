@@ -70,6 +70,12 @@ export default async function DetalleReservaPage({
             <div><dt className="text-mute">Actividad en Providencia</dt><dd className="font-semibold">{reserva.actividad_providencia ?? '—'}</dd></div>
             <div><dt className="text-mute">Ocupación</dt><dd className="font-semibold">{reserva.ocupacion ?? '—'}</dd></div>
             <div><dt className="text-mute">Género</dt><dd className="font-semibold">{reserva.genero ?? '—'}</dd></div>
+            <div><dt className="text-mute">Edad</dt><dd className="font-semibold">{reserva.edad ?? '—'}</dd></div>
+            <div><dt className="text-mute">Cómo supo del Hub</dt><dd className="font-semibold">
+              {reserva.como_supo_hub === 'otro'
+                ? (reserva.como_supo_otro ?? 'Otro')
+                : (reserva.como_supo_hub ?? '—')}
+            </dd></div>
           </dl>
         </div>
 

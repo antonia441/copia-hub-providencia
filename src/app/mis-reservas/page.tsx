@@ -1,4 +1,5 @@
-import { checkinTimeoutSegundos, requireUser } from '@/lib/auth';
+import { requireUser } from '@/lib/auth';
+import { checkinTimeoutSegundos } from '@/lib/settings';
 import { createSupabaseServer } from '@/lib/supabase/server';
 import type { ReservaConEspacio } from '@/lib/reservas';
 import { MisReservasCliente } from './MisReservasCliente';
@@ -10,7 +11,7 @@ export default async function MisReservasPage() {
   const supabase = await createSupabaseServer();
 
   await supabase.rpc('marcar_expiradas', {
-    timeout_segundos: checkinTimeoutSegundos(),
+    timeout_segundos: await checkinTimeoutSegundos(),
   });
 
   const { data } = await supabase
@@ -31,7 +32,7 @@ export default async function MisReservasPage() {
       </div>
       <MisReservasCliente
         reservas={JSON.parse(JSON.stringify(reservas))}
-        timeoutSegundos={checkinTimeoutSegundos()}
+        timeoutSegundos={await checkinTimeoutSegundos()}
       />
     </div>
   );

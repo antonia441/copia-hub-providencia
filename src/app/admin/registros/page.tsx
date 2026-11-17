@@ -3,6 +3,7 @@ import { requireAdmin } from '@/lib/auth';
 import { createSupabaseServer } from '@/lib/supabase/server';
 import {
   ACTIVIDADES_PROVIDENCIA,
+  COMO_SUPO_HUB,
   COMUNAS_RM,
   ETIQUETAS_ESTADO,
   ESTADOS_RESERVA,
@@ -116,6 +117,25 @@ export default async function RegistrosPage({
             ))}
           </select>
         </div>
+        <div>
+          <label htmlFor="rango_edad" className="etiqueta">Edad</label>
+          <select id="rango_edad" name="rango_edad" defaultValue={filtros.rangoEdad} className="input">
+            <option value="">Todas</option>
+            <option value="menor30">Menos de 30</option>
+            <option value="30-44">30 a 44</option>
+            <option value="45-59">45 a 59</option>
+            <option value="mayor60">60 o más</option>
+          </select>
+        </div>
+        <div>
+          <label htmlFor="como_supo" className="etiqueta">Cómo supo del Hub</label>
+          <select id="como_supo" name="como_supo" defaultValue={filtros.comoSupo} className="input">
+            <option value="">Todos</option>
+            {COMO_SUPO_HUB.map((c) => (
+              <option key={c.valor} value={c.valor}>{c.etiqueta}</option>
+            ))}
+          </select>
+        </div>
         <div className="flex gap-2 sm:col-span-2 lg:col-span-4">
           <button type="submit" className="btn">Filtrar</button>
           <Link href="/admin/registros" className="btn btn-sec">Limpiar filtros</Link>
@@ -133,6 +153,8 @@ export default async function RegistrosPage({
               <th className="bg-section px-3 py-2 text-left">Actividad</th>
               <th className="bg-section px-3 py-2 text-left">Ocupación</th>
               <th className="bg-section px-3 py-2 text-left">Género</th>
+              <th className="bg-section px-3 py-2 text-left">Edad</th>
+              <th className="bg-section px-3 py-2 text-left">Cómo supo del Hub</th>
               <th className="bg-section px-3 py-2 text-left">Estado</th>
               <th className="bg-section px-3 py-2 text-left">Check-in</th>
             </tr>
@@ -140,7 +162,7 @@ export default async function RegistrosPage({
           <tbody>
             {filas.length === 0 && (
               <tr>
-                <td colSpan={9} className="px-3 py-6 text-center text-mute">
+                <td colSpan={11} className="px-3 py-6 text-center text-mute">
                   No hay reservas con esos filtros.
                 </td>
               </tr>
@@ -162,6 +184,10 @@ export default async function RegistrosPage({
                 <td className="px-3 py-2">{r.actividad_providencia}</td>
                 <td className="px-3 py-2">{r.ocupacion}</td>
                 <td className="px-3 py-2">{r.genero}</td>
+                <td className="px-3 py-2">{r.edad ?? '—'}</td>
+                <td className="px-3 py-2">
+                  {r.como_supo_hub === 'otro' ? r.como_supo_otro : r.como_supo_hub}
+                </td>
                 <td className="px-3 py-2">
                   <span className={`tag t-${r.estado}`}>{ETIQUETAS_ESTADO[r.estado as EstadoReserva]}</span>
                 </td>

@@ -1,6 +1,6 @@
 import type { createSupabaseServer } from '@/lib/supabase/server';
 import { convertirLocalAUtc } from '@/lib/tiempo';
-import type { FiltrosRegistros } from './filtros-admin';
+import { limitesRangoEdad, type FiltrosRegistros } from './filtros-admin';
 
 type Supabase = Awaited<ReturnType<typeof createSupabaseServer>>;
 
@@ -22,6 +22,13 @@ export async function consultarReservas(
   if (filtros.actividad) query = query.eq('actividad_providencia', filtros.actividad);
   if (filtros.ocupacion) query = query.eq('ocupacion', filtros.ocupacion);
   if (filtros.genero) query = query.eq('genero', filtros.genero);
+  if (filtros.rangoEdad) {
+    const rango = limitesRangoEdad(filtros.rangoEdad);
+    if (rango) {
+      query = query.gte('edad', rango[0]).lte('edad', rango[1]);
+    }
+  }
+  if (filtros.comoSupo) query = query.eq('como_supo_hub', filtros.comoSupo);
 
   if (filtros.desde) {
     const [y, m, d] = filtros.desde.split('-').map(Number);

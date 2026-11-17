@@ -1,6 +1,7 @@
 'use server';
 
 import { redirect } from 'next/navigation';
+import { headers } from 'next/headers';
 import { createSupabaseServer } from '@/lib/supabase/server';
 import { validarPerfil, type DatosPerfil } from '@/lib/validacion';
 
@@ -41,17 +42,24 @@ export async function login(
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  let role = 'user';
+  let rol = 'user';
   if (user) {
     const { data: perfil } = await supabase
       .from('profiles')
-      .select('role')
+      .select('role, activo, debe_cambiar_password')
       .eq('id', user.id)
       .maybeSingle();
-    role = perfil?.role === 'admin' ? 'admin' : 'user';
+    if (perfil && perfil.activo === false) {
+      await supabase.auth.signOut();
+      return { error: 'Tu cuenta está inhabilitada. Contáctate con el Hub Providencia.' };
+    }
+    if (perfil?.debe_cambiar_password) {
+      redirect('/nueva-clave');
+    }
+    rol = perfil?.role === 'admin' ? 'admin' : 'user';
   }
 
-  redirect(role === 'admin' ? '/admin' : '/reservas');
+  redirect(rol === 'admin' ? '/admin' : '/reservas');
 }
 
 export async function register(
@@ -67,6 +75,9 @@ export async function register(
     celular: String(formData.get('celular') ?? ''),
     ocupacion: String(formData.get('ocupacion') ?? ''),
     genero: String(formData.get('genero') ?? ''),
+    edad: String(formData.get('edad') ?? ''),
+    como_supo_hub: String(formData.get('como_supo_hub') ?? ''),
+    como_supo_otro: String(formData.get('como_supo_otro') ?? ''),
     password: String(formData.get('password') ?? ''),
     confirmar: String(formData.get('confirmar') ?? ''),
   };
@@ -96,6 +107,9 @@ export async function register(
         celular: valores.celular,
         ocupacion: valores.ocupacion,
         genero: valores.genero,
+        edad: valores.edad,
+        como_supo_hub: valores.como_supo_hub,
+        como_supo_otro: valores.como_supo_otro,
       },
     },
   });
@@ -123,6 +137,26 @@ export async function register(
   return {
     aviso:
       'Cuenta creada. Si te llegará un correo de confirmación, revísalo antes de iniciar sesión; si no, ya puedes entrar.',
+  };
+}
+
+export async function restablecerPassword(
+  _prev: EstadoForm,
+  formData: FormData,
+): Promise<EstadoForm> {
+  const correo = String(formData.get('correo') ?? '').trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(correo)) {
+    return { error: 'Escribe un correo válido.' };
+  }
+  const h = await headers();
+  const origin = h.get('origin') ?? '';
+  const supabase = await createSupabaseServer();
+  const { error } = await supabase.auth.resetPasswordForEmail(correo, {
+    redirectTo: `${origin}/auth/callback?next=/nueva-clave`,
+  });
+  if (error) return { error: mensajeSupabase(error.message) };
+  return {
+    aviso: 'Si el correo está registrado, te enviamos un enlace para definir una nueva contraseña.',
   };
 }
 

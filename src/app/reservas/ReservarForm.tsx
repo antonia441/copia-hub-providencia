@@ -17,6 +17,9 @@ interface PerfilResumen {
   celular: string;
   ocupacion: string;
   genero: string;
+  edad?: number | null;
+  como_supo_hub?: string | null;
+  como_supo_otro?: string | null;
 }
 
 interface Props {
@@ -26,6 +29,7 @@ interface Props {
   fechas: string[];
   perfil: PerfilResumen;
   versionLegal: string;
+  espacioInicial?: number | null;
 }
 
 const inicial: EstadoAccion = {};
@@ -38,12 +42,16 @@ function etiquetaFecha(fecha: string, fechas: string[]): string {
   return base.charAt(0).toUpperCase() + base.slice(1);
 }
 
-export function ReservarForm({ espacios, legales, ocupacion, fechas, perfil, versionLegal }: Props) {
+export function ReservarForm({ espacios, legales, ocupacion, fechas, perfil, versionLegal, espacioInicial }: Props) {
   const [estado, action, pendiente] = useActionState(crearReserva, inicial);
 
   const primeraValida = fechas.find((f) => bloquesDelDia(f).length > 0) ?? fechas[0];
   const [paso, setPaso] = useState<1 | 2>(1);
-  const [spaceId, setSpaceId] = useState<number>(espacios[0]?.id ?? 0);
+  const [spaceId, setSpaceId] = useState<number>(
+    espacioInicial && espacios.some((e) => e.id === espacioInicial)
+      ? espacioInicial
+      : (espacios[0]?.id ?? 0),
+  );
   const [fecha, setFecha] = useState<string>(primeraValida);
   const [inicio, setInicio] = useState<string | null>(null);
   const [duracionMin, setDuracionMin] = useState(60);
@@ -73,7 +81,8 @@ export function ReservarForm({ espacios, legales, ocupacion, fechas, perfil, ver
     return o ?? null;
   }, [inicio, finIso, ocupadas]);
 
-  const maxDuracion = Math.max(1, espacio?.max_bloques ?? 1) * 60;
+  const maxHoras = espacio?.max_horas_reserva ?? espacio?.max_bloques ?? 1;
+  const maxDuracion = Math.max(1, maxHoras) * 60;
   const opcionesDuracion = Array.from(
     { length: Math.floor(maxDuracion / 30) },
     (_, i) => (i + 1) * 30,
@@ -188,8 +197,10 @@ export function ReservarForm({ espacios, legales, ocupacion, fechas, perfil, ver
                 >
                   <span className="block font-semibold">{e.nombre}</span>
                   <span className="block text-xs text-mute">
-                    {e.piso ?? '·'} · {e.capacidad} personas · máx. {e.max_bloques}{' '}
-                    {e.max_bloques === 1 ? 'hora' : 'horas'}
+                    {e.piso ?? '·'} · {e.capacidad} personas · máx.{' '}
+                    {(e.max_horas_reserva ?? e.max_bloques)}{' '}
+                    {(e.max_horas_reserva ?? e.max_bloques) === 1 ? 'hora' : 'horas'}
+                    {e.requiere_aprobacion ? ' · requiere aprobación' : ''}
                   </span>
                 </button>
               ))}
@@ -227,12 +238,22 @@ export function ReservarForm({ espacios, legales, ocupacion, fechas, perfil, ver
               })}
             </div>
 
+            {espacio?.requiere_aprobacion && (
+              <p className="rounded-lg bg-alertbg px-3 py-2 text-sm text-alert">
+                Este espacio requiere aprobación del Hub: tu reserva quedará{' '}
+                <b>pendiente de aprobación</b> hasta que la revisen.
+              </p>
+            )}
+
             {bloques.length === 0 ? (
               <p className="text-sm text-bad">
                 Sábado y domingo el espacio permanece cerrado.
               </p>
             ) : (
               <>
+                <div className="mb-3 rounded-md bg-ink py-1.5 text-center text-xs font-bold uppercase tracking-[0.2em] text-base">
+                  Elige tu horario
+                </div>
                 <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6">
                   {bloques.map((b) => {
                     const iniIso = b.inicio.toISOString();
@@ -343,6 +364,8 @@ export function ReservarForm({ espacios, legales, ocupacion, fechas, perfil, ver
               <div><dt className="text-mute">Actividad en Providencia</dt><dd className="font-semibold">{perfil.actividad_providencia}</dd></div>
               <div><dt className="text-mute">Ocupación</dt><dd className="font-semibold">{perfil.ocupacion}</dd></div>
               <div><dt className="text-mute">Género</dt><dd className="font-semibold">{perfil.genero}</dd></div>
+              <div><dt className="text-mute">Edad</dt><dd className="font-semibold">{perfil.edad ?? '—'}</dd></div>
+              <div><dt className="text-mute">Cómo supo del Hub</dt><dd className="font-semibold">{perfil.como_supo_hub === 'otro' ? perfil.como_supo_otro : perfil.como_supo_hub}</dd></div>
             </dl>
             <p className="mt-3 text-xs text-mute">
               Estos datos quedan copiados en la reserva. Si necesitas corregirlos, ve a{' '}
@@ -357,6 +380,7 @@ export function ReservarForm({ espacios, legales, ocupacion, fechas, perfil, ver
               <p className="mb-3 text-sm text-mute">
                 <b className="text-ink">{espacio.nombre}</b> · {espacio.piso} ·{' '}
                 {fechaTexto(fecha)} · {hh(inicio)} a {hh(finDate)} ({duracionMin >= 60 ? `${duracionMin / 60} h` : `${duracionMin} min`})
+                {espacio?.requiere_aprobacion ? ' · pendiente de aprobación' : ''}
               </p>
             )}
 

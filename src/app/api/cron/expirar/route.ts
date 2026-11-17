@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server';
 import { createSupabaseServer } from '@/lib/supabase/server';
-import { checkinTimeoutSegundos } from '@/lib/auth';
+import { checkinTimeoutSegundos } from '@/lib/settings';
 
 async function ejecutar() {
   const supabase = await createSupabaseServer();
   const { data, error } = await supabase.rpc('marcar_expiradas', {
-    timeout_segundos: checkinTimeoutSegundos(),
+    timeout_segundos: await checkinTimeoutSegundos(),
   });
   if (error) throw error;
   return data as number;
