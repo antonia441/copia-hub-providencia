@@ -30,6 +30,8 @@ interface Props {
   perfil: PerfilResumen;
   versionLegal: string;
   espacioInicial?: number | null;
+  saldoSemanal: number | null;
+  saldoMensual: number | null;
 }
 
 const inicial: EstadoAccion = {};
@@ -42,7 +44,7 @@ function etiquetaFecha(fecha: string, fechas: string[]): string {
   return base.charAt(0).toUpperCase() + base.slice(1);
 }
 
-export function ReservarForm({ espacios, legales, ocupacion, fechas, perfil, versionLegal, espacioInicial }: Props) {
+export function ReservarForm({ espacios, legales, ocupacion, fechas, perfil, versionLegal, espacioInicial, saldoSemanal, saldoMensual }: Props) {
   const [estado, action, pendiente] = useActionState(crearReserva, inicial);
 
   const primeraValida = fechas.find((f) => bloquesDelDia(f).length > 0) ?? fechas[0];
@@ -254,6 +256,7 @@ export function ReservarForm({ espacios, legales, ocupacion, fechas, perfil, ver
                 <div className="mb-3 rounded-md bg-ink py-1.5 text-center text-xs font-bold uppercase tracking-[0.2em] text-base">
                   Elige tu horario
                 </div>
+                {(saldoSemanal !== null || saldoMensual !== null) && <p className="mb-3 rounded-lg bg-brandbg px-3 py-2 text-sm text-brand-deep">Saldo disponible: {saldoSemanal !== null ? `${saldoSemanal.toFixed(1)} h esta semana` : ''}{saldoSemanal !== null && saldoMensual !== null ? ' · ' : ''}{saldoMensual !== null ? `${saldoMensual.toFixed(1)} h este mes` : ''}.</p>}
                 <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6">
                   {bloques.map((b) => {
                     const iniIso = b.inicio.toISOString();

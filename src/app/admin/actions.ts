@@ -27,6 +27,58 @@ export async function actualizarRol(
   return { ok: rol === 'admin' ? 'Rol de administrador asignado.' : 'Rol de usuario asignado.' };
 }
 
+export async function actualizarPermisosUsuario(_prev: EstadoAdmin, formData: FormData): Promise<EstadoAdmin> {
+  await requireAdmin();
+  const id = String(formData.get('id') ?? '');
+  const residente = formData.get('residente') === 'true';
+  const spaceId = Number(formData.get('residente_space_id')) || null;
+  const desde = String(formData.get('residente_desde') ?? '') || null;
+  const hasta = String(formData.get('residente_hasta') ?? '') || null;
+  const semanal = String(formData.get('limite_horas_semanal') ?? '').trim();
+  const mensual = String(formData.get('limite_horas_mensual') ?? '').trim();
+  const numeroValido = (v: string) => v === '' || (Number.isFinite(Number(v)) && Number(v) >= 0);
+  if (residente && (!spaceId || !desde || !hasta || hasta < desde)) {
+    return { error: 'Para asignar residencia indica espacio y un período válido.' };
+  }
+  if (!numeroValido(semanal) || !numeroValido(mensual)) return { error: 'Los límites deben ser horas iguales o mayores que cero.' };
+  const supabase = await createSupabaseServer();
+  const { error } = await supabase.from('profiles').update({
+    residente, residente_space_id: residente ? spaceId : null,
+    residente_desde: residente ? desde : null, residente_hasta: residente ? hasta : null,
+    limite_horas_semanal: semanal === '' ? null : Number(semanal),
+    limite_horas_mensual: mensual === '' ? null : Number(mensual),
+  }).eq('id', id);
+  if (error) return { error: 'No se pudieron guardar los permisos. ' + error.message };
+  revalidatePath('/admin/usuarios');
+  revalidatePath('/reservas');
+  return { ok: 'Permisos y límites actualizados.' };
+}
+
+export async function revisarSolicitudEvento(_prev: EstadoAdmin, formData: FormData): Promise<EstadoAdmin> {
+  await requireAdmin();
+  const id = Number(formData.get('id'));
+  const aprobar = formData.get('aprobar') === 'true';
+  if (!id) return { error: 'Solicitud inválida.' };
+  const supabase = await createSupabaseServer();
+  const { error } = await supabase.rpc('revisar_solicitud_evento', { p_evento_id: id, p_aprobar: aprobar });
+  if (error) return { error: error.message.includes('ocupado') ? 'El espacio está ocupado en ese horario.' : 'No se pudo revisar la solicitud.' };
+  revalidatePath('/admin/eventos');
+  revalidatePath('/eventos');
+  revalidatePath('/reservas');
+  return { ok: aprobar ? 'Solicitud aprobada y espacio bloqueado.' : 'Solicitud rechazada.' };
+}
+
+export async function marcarAsistenciaEvento(_prev: EstadoAdmin, formData: FormData): Promise<EstadoAdmin> {
+  await requireAdmin();
+  const id = Number(formData.get('id'));
+  const asistio = formData.get('asistio') === 'true';
+  const supabase = await createSupabaseServer();
+  const { error } = await supabase.from('inscripciones').update({ asistio_at: asistio ? new Date().toISOString() : null }).eq('id', id);
+  if (error) return { error: 'No se pudo actualizar la asistencia.' };
+  revalidatePath('/admin/eventos');
+  return { ok: asistio ? 'Asistencia registrada.' : 'Asistencia quitada.' };
+}
+
 export async function cancelarAdmin(_prev: EstadoAdmin, formData: FormData): Promise<EstadoAdmin> {
   const { perfil } = await requireAdmin();
   const id = Number(formData.get('id'));

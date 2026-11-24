@@ -62,6 +62,21 @@ export default async function ReservasPage({
     hasta: hasta.toISOString(),
   });
   const ocupacion = (ocupacionRaw ?? []) as Ocupacion[];
+  const { data: usoRaw } = await supabase.from('reservations').select('inicio,fin')
+    .eq('user_id', perfil.id).in('estado', ['pendiente_aprobacion', 'confirmada', 'checkin', 'en_uso']);
+  const semanaKey = (fecha: string) => {
+    const [y, m, d] = fecha.split('-').map(Number);
+    const lunes = new Date(Date.UTC(y, m - 1, d));
+    const dia = lunes.getUTCDay() || 7;
+    lunes.setUTCDate(lunes.getUTCDate() - dia + 1);
+    return lunes.toISOString().slice(0, 10);
+  };
+  const usadoSemana = (usoRaw ?? []).filter((r) => semanaKey(fechaLocal(new Date(r.inicio))) === semanaKey(hoy))
+    .reduce((sum, r) => sum + (new Date(r.fin).getTime() - new Date(r.inicio).getTime()) / 3600000, 0);
+  const usadoMes = (usoRaw ?? []).filter((r) => fechaLocal(new Date(r.inicio)).slice(0, 7) === hoy.slice(0, 7))
+    .reduce((sum, r) => sum + (new Date(r.fin).getTime() - new Date(r.inicio).getTime()) / 3600000, 0);
+  const saldoSemanal = perfil.limite_horas_semanal == null ? null : Math.max(0, perfil.limite_horas_semanal - usadoSemana);
+  const saldoMensual = perfil.limite_horas_mensual == null ? null : Math.max(0, perfil.limite_horas_mensual - usadoMes);
 
   return (
     <div className="space-y-6 py-4">
@@ -72,6 +87,8 @@ export default async function ReservasPage({
           puede tomar un bloque ya reservado. El check-in vence{' '}
           <b className="text-ink">{await checkinTimeoutSegundos()} segundos</b> después del inicio.
         </p>
+        {perfil.residente && perfil.residente_space_id && <p className="mt-2 text-sm text-brand-deep">Tienes habilitación de residente para el período {perfil.residente_desde} a {perfil.residente_hasta}. La asignación es temporal y puedes reservar otros espacios disponibles.</p>}
+        {(perfil.limite_horas_semanal != null || perfil.limite_horas_mensual != null) && <p className="mt-1 text-sm text-mute">Límites de uso: {perfil.limite_horas_semanal != null ? `${perfil.limite_horas_semanal} h/semana` : ''}{perfil.limite_horas_semanal != null && perfil.limite_horas_mensual != null ? ' · ' : ''}{perfil.limite_horas_mensual != null ? `${perfil.limite_horas_mensual} h/mes` : ''}. Se contabilizan las reservas activas de tu cuenta.</p>}
       </div>
 
       {espacios.length === 0 ? (
@@ -85,6 +102,8 @@ export default async function ReservasPage({
           espacioInicial={espacioInicial}
           perfil={JSON.parse(JSON.stringify(perfil))}
           versionLegal={versionLegalActual(legales)}
+          saldoSemanal={saldoSemanal}
+          saldoMensual={saldoMensual}
         />
       )}
     </div>

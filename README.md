@@ -14,6 +14,11 @@ En **SQL Editor → New query**, ejecuta en este orden, pegando el archivo compl
 
 1. `supabase/migrations/0001_init.sql` (tablas, triggers, RLS, reglas de horario, espacios y textos legales)
 2. `supabase/migrations/0002_storage_espacios.sql` (bucket de imágenes)
+3. `supabase/migrations/0003_eventos.sql`
+4. `supabase/migrations/0004_perfiles_y_configuracion.sql`
+5. `supabase/migrations/0005_campos_registro.sql`
+6. `supabase/migrations/0006_inicio_y_aprobaciones.sql`
+7. `supabase/migrations/0007_residencia_cupos_solicitudes.sql` (residencia temporal, límites semanales/mensuales y aprobación de solicitudes de eventos)
 
 > `schema.sql` e `index.html` son el prototipo anterior, conservados solo como referencia. No los ejecutes.
 
@@ -66,6 +71,8 @@ Las reservas confirmadas cuyo `inicio + CHECKIN_TIMEOUT_SECONDS` ya pasó se mar
 - Sin doble reserva: constraint de exclusión GiST sobre `(space_id, tstzrange(inicio, fin))` para estados activos.
 - Tres declaraciones obligatorias por reserva: `CHECK` en BD (`acepta_datos and acepta_imagen and acepta_responsabilidad`) y versión legal guardada (`legal_texts`).
 - Snapshot del perfil en cada reserva (`snapshot` JSONB + columnas planas para filtros).
+- Residencia temporal asignable desde Administración → Usuarios, con espacio y período; topes personales de horas por semana/mes validados también en Postgres.
+- Solicitudes de eventos externas: quedan pendientes, no bloquean disponibilidad hasta la aprobación administrativa y registran asistencia de inscritos desde el panel.
 
 ## Pendiente / próximas mejoras
 

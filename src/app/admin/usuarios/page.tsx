@@ -4,6 +4,7 @@ import { createSupabaseServer } from '@/lib/supabase/server';
 import { fechaTexto } from '@/lib/tiempo';
 import type { Perfil } from '@/lib/auth';
 import { RolBotones } from './RolBotones';
+import { PermisosUsuario } from './PermisosUsuario';
 
 export const metadata = { title: 'Usuarios · Administración' };
 
@@ -28,14 +29,15 @@ export default async function UsuariosPage({
   }
   const { data } = await query;
   const usuarios = (data ?? []) as unknown as Perfil[];
+  const { data: espaciosRaw } = await supabase.from('spaces').select('id,nombre').order('nombre');
+  const espacios = (espaciosRaw ?? []) as { id: number; nombre: string }[];
 
   return (
     <div className="space-y-5">
       <section className="panel space-y-3">
         <h1>Gestión de usuarios</h1>
         <p className="text-mute">
-          El rol solo puede cambiarlo otro administrador. Un administrador no puede
-          cambiarse el rol a sí mismo (bloqueo en la base de datos).
+          Administra roles, habilitaciones temporales de residente y límites de horas semanales o mensuales.
         </p>
         <form method="get" className="flex flex-wrap gap-2">
           <input name="q" defaultValue={q} className="input max-w-sm" placeholder="Buscar por RUT, nombre o correo" />
@@ -55,7 +57,7 @@ export default async function UsuariosPage({
               <th className="bg-section px-3 py-2 text-left">Celular</th>
               <th className="bg-section px-3 py-2 text-left">Registrado</th>
               <th className="bg-section px-3 py-2 text-left">Rol</th>
-              <th className="bg-section px-3 py-2 text-left">Acción</th>
+          <th className="bg-section px-3 py-2 text-left">Permisos y acción</th>
             </tr>
           </thead>
           <tbody>
@@ -77,6 +79,7 @@ export default async function UsuariosPage({
                 </td>
                 <td className="px-3 py-2">
                   <RolBotones id={u.id} rol={u.role} esActual={u.id === actual.id} />
+                  <PermisosUsuario id={u.id} datos={u} espacios={espacios} />
                 </td>
               </tr>
             ))}

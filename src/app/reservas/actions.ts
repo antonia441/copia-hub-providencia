@@ -18,6 +18,9 @@ function mensajeErrorPostgres(msg: string): string {
   if (m.includes('reservas_sin_solape_excl') || m.includes('exclusion')) {
     return 'Ese bloque acaba de ser reservado por otra persona. Elige otro horario.';
   }
+  if (m.includes('reservado para un evento') || m.includes('espacio está reservado')) {
+    return 'Ese bloque está reservado para un evento. Elige otro horario.';
+  }
   if (m.includes('horario') || m.includes('viernes') || m.includes('medianoche')
     || m.includes('apertura') || m.includes('cierre') || m.includes('lunes')) {
     return msg;
@@ -25,6 +28,8 @@ function mensajeErrorPostgres(msg: string): string {
   if (m.includes('aceptaciones_obligatorias')) {
     return 'Debes aceptar las tres declaraciones legales para reservar.';
   }
+  if (m.includes('limite_semanal')) return 'Alcanzaste el límite semanal de horas asignado a tu cuenta.';
+  if (m.includes('limite_mensual')) return 'Alcanzaste el límite mensual de horas asignado a tu cuenta.';
   if (m.includes('unique') || m.includes('duplicate')) {
     return 'Los datos ya están registrados con otra cuenta.';
   }
@@ -96,13 +101,16 @@ export async function crearReserva(
     .from('reservations')
     .select('id')
     .eq('space_id', spaceId)
-    .in('estado', ['pendiente', 'confirmada', 'checkin'])
+    .in('estado', ['pendiente', 'pendiente_aprobacion', 'confirmada', 'checkin', 'en_uso'])
     .lt('inicio', finIso)
     .gt('fin', inicioIso)
     .limit(1);
   if (solapes && solapes.length > 0) {
     return { error: 'Ese bloque ya está ocupado. Elige otro horario.' };
   }
+  const { data: eventosSolapados } = await supabase.from('eventos').select('id').eq('space_id', spaceId)
+    .eq('estado', 'aprobado').eq('activo', true).lt('inicio', finIso).gt('fin', inicioIso).limit(1);
+  if (eventosSolapados?.length) return { error: 'Ese bloque está reservado para un evento. Elige otro horario.' };
 
   const { data: legales } = await supabase
     .from('legal_texts')

@@ -19,6 +19,12 @@ export interface Perfil {
   creada_por_admin?: boolean;
   debe_cambiar_password?: boolean;
   role: 'user' | 'admin';
+  residente?: boolean;
+  residente_space_id?: number | null;
+  residente_desde?: string | null;
+  residente_hasta?: string | null;
+  limite_horas_semanal?: number | null;
+  limite_horas_mensual?: number | null;
   created_at: string;
   updated_at: string;
 }

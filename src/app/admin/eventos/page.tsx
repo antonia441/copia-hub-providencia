@@ -3,6 +3,8 @@ import { createSupabaseServer } from '@/lib/supabase/server';
 import { fechaHoraTexto, hh } from '@/lib/tiempo';
 import { EventoForm } from './EventoForm';
 import { ToggleEvento } from './ToggleEvento';
+import { RevisionSolicitud } from './RevisionSolicitud';
+import { AsistenciaBoton } from './AsistenciaBoton';
 
 export const metadata = { title: 'Eventos · Administración' };
 
@@ -13,8 +15,12 @@ interface EventoAdmin {
   fin: string;
   cupo: number;
   activo: boolean;
+  estado: string;
+  asistentes: string | null;
+  solicitado_por: string | null;
+  profiles: { nombre_completo: string; correo: string } | null;
   spaces: { nombre: string } | null;
-  inscripciones: { id: number; profiles: { nombre_completo: string; correo: string; rut: string } | null }[];
+  inscripciones: { id: number; asistio_at: string | null; profiles: { nombre_completo: string; correo: string; rut: string } | null }[];
 }
 
 export default async function EventosAdminPage() {
@@ -23,7 +29,7 @@ export default async function EventosAdminPage() {
 
   const { data: eventosRaw } = await supabase
     .from('eventos')
-    .select('id, titulo, inicio, fin, cupo, activo, spaces(nombre), inscripciones(id, profiles(nombre_completo, correo, rut))')
+    .select('id, titulo, inicio, fin, cupo, activo, estado, asistentes, solicitado_por, profiles!eventos_solicitado_por_fkey(nombre_completo, correo), spaces(nombre), inscripciones(id, asistio_at, profiles(nombre_completo, correo, rut))')
     .order('inicio', { ascending: false });
   const eventos = (eventosRaw ?? []) as unknown as EventoAdmin[];
 
@@ -33,7 +39,7 @@ export default async function EventosAdminPage() {
     <div className="space-y-5">
       <section className="panel">
         <h1>Eventos</h1>
-        <p className="mt-1 text-mute">Programa actividades abiertas con cupo. Las personas se inscriben desde la sección Eventos.</p>
+        <p className="mt-1 text-mute">Programa eventos y revisa solicitudes externas. Una solicitud aprobada bloquea automáticamente el espacio en el calendario.</p>
       </section>
 
       <EventoForm espacios={(espaciosRaw ?? []) as { id: number; nombre: string }[]} />
@@ -49,12 +55,15 @@ export default async function EventosAdminPage() {
                   {fechaHoraTexto(e.inicio)} a {hh(e.fin)} · {e.spaces?.nombre ?? 'Sin espacio'} ·{' '}
                   {e.inscripciones.length}/{e.cupo} inscritos
                 </p>
+                {e.estado === 'pendiente' && <p className="mt-1 text-sm text-alert">Solicitud de {e.profiles?.nombre_completo ?? 'usuario'} ({e.profiles?.correo ?? 'sin correo'})</p>}
               </div>
               <div className="flex items-center gap-2">
-                <span className={`tag ${e.activo ? 't-checkin' : 't-cancelada'}`}>{e.activo ? 'Publicado' : 'Oculto'}</span>
-                <ToggleEvento id={e.id} activo={e.activo} />
+                <span className={`tag ${e.estado === 'pendiente' ? 't-pendiente' : e.activo ? 't-checkin' : 't-cancelada'}`}>{e.estado === 'pendiente' ? 'Pendiente' : e.estado === 'rechazado' ? 'Rechazado' : e.activo ? 'Publicado' : 'Oculto'}</span>
+                {e.estado === 'aprobado' && <ToggleEvento id={e.id} activo={e.activo} />}
               </div>
             </div>
+
+            {e.estado === 'pendiente' && <div className="space-y-3"><p className="whitespace-pre-wrap text-sm">{e.asistentes || 'Sin lista de asistentes'}</p><RevisionSolicitud id={e.id} /></div>}
 
             {e.inscripciones.length > 0 && (
               <details>
@@ -66,6 +75,7 @@ export default async function EventosAdminPage() {
                         <th className="bg-section px-3 py-2 text-left">Nombre</th>
                         <th className="bg-section px-3 py-2 text-left">RUT</th>
                         <th className="bg-section px-3 py-2 text-left">Correo</th>
+                          <th className="bg-section px-3 py-2 text-left">Asistencia</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -74,6 +84,7 @@ export default async function EventosAdminPage() {
                           <td className="px-3 py-2">{i.profiles?.nombre_completo}</td>
                           <td className="px-3 py-2">{i.profiles?.rut}</td>
                           <td className="px-3 py-2">{i.profiles?.correo}</td>
+                          <td className="px-3 py-2"><AsistenciaBoton id={i.id} asistio={!!i.asistio_at} /></td>
                         </tr>
                       ))}
                     </tbody>
