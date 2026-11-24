@@ -4,10 +4,72 @@ import { revalidatePath } from 'next/cache';
 import { requireAdmin } from '@/lib/auth';
 import { createSupabaseServer } from '@/lib/supabase/server';
 import { registrarEventoAdmin } from '@/lib/admin';
+import { createSupabaseAdmin } from '@/lib/supabase/admin';
+import { validarPerfil } from '@/lib/validacion';
+import { randomBytes } from 'node:crypto';
 
 export interface EstadoAdmin {
   error?: string;
   ok?: string;
+}
+
+export interface EstadoUsuarioAsistido extends EstadoAdmin {
+  correo?: string;
+  claveTemporal?: string;
+  errores?: Record<string, string>;
+}
+
+export async function crearUsuarioAsistido(_prev: EstadoUsuarioAsistido, formData: FormData): Promise<EstadoUsuarioAsistido> {
+  const { perfil: adminPerfil } = await requireAdmin();
+  const crudos = {
+    rut: String(formData.get('rut') ?? ''),
+    nombre_completo: String(formData.get('nombre_completo') ?? ''),
+    correo: String(formData.get('correo') ?? ''),
+    comuna: String(formData.get('comuna') ?? ''),
+    actividad_providencia: String(formData.get('actividad_providencia') ?? ''),
+    celular: String(formData.get('celular') ?? ''),
+    ocupacion: String(formData.get('ocupacion') ?? ''),
+    genero: String(formData.get('genero') ?? ''),
+    edad: String(formData.get('edad') ?? ''),
+    como_supo_hub: String(formData.get('como_supo_hub') ?? ''),
+    como_supo_otro: String(formData.get('como_supo_otro') ?? ''),
+  };
+  const { errores, valores } = validarPerfil(crudos);
+  if (Object.keys(errores).length) return { errores: errores as Record<string, string> };
+
+  let admin;
+  try { admin = createSupabaseAdmin(); }
+  catch { return { error: 'Falta configurar SUPABASE_SERVICE_ROLE_KEY en las variables de entorno del servidor.' }; }
+
+  const claveTemporal = randomBytes(18).toString('base64url');
+  const { data, error } = await admin.auth.admin.createUser({
+    email: valores.correo,
+    password: claveTemporal,
+    email_confirm: true,
+    user_metadata: {
+      rut: valores.rut, nombre_completo: valores.nombre_completo, comuna: valores.comuna,
+      actividad_providencia: valores.actividad_providencia, celular: valores.celular,
+      ocupacion: valores.ocupacion, genero: valores.genero, edad: valores.edad,
+      como_supo_hub: valores.como_supo_hub, como_supo_otro: valores.como_supo_otro,
+    },
+  });
+  if (error || !data.user) {
+    const msg = (error?.message ?? '').toLowerCase();
+    if (msg.includes('already') || msg.includes('duplicate') || msg.includes('unique')) {
+      return { error: 'Ya existe una cuenta con ese correo o RUT. Revisa los datos antes de crearla.' };
+    }
+    return { error: 'No se pudo crear la cuenta. Revisa el correo, el RUT y la configuración de Supabase.' };
+  }
+
+  const { error: errorPerfil } = await admin.from('profiles').update({
+    creada_por_admin: true, creada_por: adminPerfil.id, debe_cambiar_password: true,
+  }).eq('id', data.user.id);
+  if (errorPerfil) {
+    await admin.auth.admin.deleteUser(data.user.id);
+    return { error: 'La cuenta no pudo terminar de configurarse; se revirtió la creación. Revisa las migraciones.' };
+  }
+  revalidatePath('/admin/usuarios');
+  return { ok: 'Cuenta creada. Entrega estos datos a la persona en recepción y pídele cambiar la clave al entrar.', correo: valores.correo, claveTemporal };
 }
 
 export async function actualizarRol(
@@ -35,37 +97,34 @@ export async function actualizarPermisosUsuario(_prev: EstadoAdmin, formData: Fo
   const desde = String(formData.get('residente_desde') ?? '') || null;
   const hasta = String(formData.get('residente_hasta') ?? '') || null;
   const semanal = String(formData.get('limite_horas_semanal') ?? '').trim();
-  const mensual = String(formData.get('limite_horas_mensual') ?? '').trim();
   const numeroValido = (v: string) => v === '' || (Number.isFinite(Number(v)) && Number(v) >= 0);
   if (residente && (!spaceId || !desde || !hasta || hasta < desde)) {
     return { error: 'Para asignar residencia indica espacio y un período válido.' };
   }
-  if (!numeroValido(semanal) || !numeroValido(mensual)) return { error: 'Los límites deben ser horas iguales o mayores que cero.' };
+  if (!numeroValido(semanal)) return { error: 'El límite semanal debe ser igual o mayor que cero.' };
   const supabase = await createSupabaseServer();
   const { error } = await supabase.from('profiles').update({
     residente, residente_space_id: residente ? spaceId : null,
     residente_desde: residente ? desde : null, residente_hasta: residente ? hasta : null,
     limite_horas_semanal: semanal === '' ? null : Number(semanal),
-    limite_horas_mensual: mensual === '' ? null : Number(mensual),
   }).eq('id', id);
   if (error) return { error: 'No se pudieron guardar los permisos. ' + error.message };
   revalidatePath('/admin/usuarios');
+  revalidatePath('/admin/residencia');
   revalidatePath('/reservas');
   return { ok: 'Permisos y límites actualizados.' };
 }
 
-export async function revisarSolicitudEvento(_prev: EstadoAdmin, formData: FormData): Promise<EstadoAdmin> {
+export async function actualizarLimiteGlobalSemanal(_prev: EstadoAdmin, formData: FormData): Promise<EstadoAdmin> {
   await requireAdmin();
-  const id = Number(formData.get('id'));
-  const aprobar = formData.get('aprobar') === 'true';
-  if (!id) return { error: 'Solicitud inválida.' };
+  const horas = Number(formData.get('horas'));
+  if (!Number.isFinite(horas) || horas < 0 || horas > 168) return { error: 'Ingresa un límite entre 0 y 168 horas.' };
   const supabase = await createSupabaseServer();
-  const { error } = await supabase.rpc('revisar_solicitud_evento', { p_evento_id: id, p_aprobar: aprobar });
-  if (error) return { error: error.message.includes('ocupado') ? 'El espacio está ocupado en ese horario.' : 'No se pudo revisar la solicitud.' };
-  revalidatePath('/admin/eventos');
-  revalidatePath('/eventos');
+  const { error } = await supabase.from('settings').upsert({ clave: 'limite_horas_semanal_global', valor: String(horas) });
+  if (error) return { error: 'No se pudo guardar el límite global. Aplica la migración 0008 y vuelve a intentar.' };
+  revalidatePath('/admin/residencia');
   revalidatePath('/reservas');
-  return { ok: aprobar ? 'Solicitud aprobada y espacio bloqueado.' : 'Solicitud rechazada.' };
+  return { ok: `Límite global actualizado a ${horas} horas semanales.` };
 }
 
 export async function marcarAsistenciaEvento(_prev: EstadoAdmin, formData: FormData): Promise<EstadoAdmin> {

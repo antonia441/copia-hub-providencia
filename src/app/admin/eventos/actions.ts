@@ -31,6 +31,7 @@ export async function crearEvento(_prev: EstadoEventoAdmin, formData: FormData):
   if (!Number.isInteger(cupo) || cupo < 1) return { error: 'El cupo debe ser un número mayor que 0.' };
   if (!inicio || !fin) return { error: 'Indica fecha y hora de inicio y término.' };
   if (new Date(fin) <= new Date(inicio)) return { error: 'La hora de término debe ser posterior al inicio.' };
+  if (new Date(inicio) <= new Date()) return { error: 'El evento debe comenzar en una fecha futura.' };
 
   const supabase = await createSupabaseServer();
   const { error } = await supabase
@@ -43,13 +44,33 @@ export async function crearEvento(_prev: EstadoEventoAdmin, formData: FormData):
   return { ok: 'Evento creado y publicado.' };
 }
 
+export async function actualizarEventoAdmin(_prev: EstadoEventoAdmin, formData: FormData): Promise<EstadoEventoAdmin> {
+  await requireAdmin();
+  const id = Number(formData.get('id'));
+  const titulo = String(formData.get('titulo') ?? '').trim();
+  const descripcion = String(formData.get('descripcion') ?? '').trim() || null;
+  const spaceId = Number(formData.get('space_id')) || null;
+  const cupo = Number(formData.get('cupo'));
+  const inicio = localAIso(String(formData.get('inicio') ?? ''));
+  const fin = localAIso(String(formData.get('fin') ?? ''));
+  if (!id || titulo.length < 3 || !Number.isInteger(cupo) || cupo < 1 || !inicio || !fin || new Date(fin) <= new Date(inicio)) {
+    return { error: 'Revisa el título, cupo y horario del evento.' };
+  }
+  const supabase = await createSupabaseServer();
+  const { error } = await supabase.from('eventos').update({ titulo, descripcion, space_id: spaceId, cupo, inicio, fin }).eq('id', id);
+  if (error) return { error: error.message.includes('ocupado') ? 'El espacio está ocupado en el horario elegido.' : 'No se pudo actualizar el evento: ' + error.message };
+  revalidatePath('/admin/eventos');
+  revalidatePath('/eventos');
+  return { ok: 'Evento actualizado.' };
+}
+
 export async function alternarEvento(_prev: EstadoEventoAdmin, formData: FormData): Promise<EstadoEventoAdmin> {
   await requireAdmin();
   const id = Number(formData.get('id'));
   const activo = formData.get('activo') === 'true';
   const supabase = await createSupabaseServer();
   const { error } = await supabase.from('eventos').update({ activo }).eq('id', id);
-  if (error) return { error: 'No se pudo cambiar el estado del evento.' };
+  if (error) return { error: 'No se pudo cambiar el estado del evento: ' + error.message };
 
   revalidatePath('/admin/eventos');
   revalidatePath('/eventos');

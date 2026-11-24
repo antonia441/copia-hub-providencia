@@ -4,7 +4,6 @@ import { createSupabaseServer } from '@/lib/supabase/server';
 import { fechaTexto } from '@/lib/tiempo';
 import type { Perfil } from '@/lib/auth';
 import { RolBotones } from './RolBotones';
-import { PermisosUsuario } from './PermisosUsuario';
 
 export const metadata = { title: 'Usuarios · Administración' };
 
@@ -29,16 +28,14 @@ export default async function UsuariosPage({
   }
   const { data } = await query;
   const usuarios = (data ?? []) as unknown as Perfil[];
-  const { data: espaciosRaw } = await supabase.from('spaces').select('id,nombre').order('nombre');
-  const espacios = (espaciosRaw ?? []) as { id: number; nombre: string }[];
-
   return (
     <div className="space-y-5">
       <section className="panel space-y-3">
         <h1>Gestión de usuarios</h1>
         <p className="text-mute">
-          Administra roles, habilitaciones temporales de residente y límites de horas semanales o mensuales.
+          Administra accesos y registra personas con ayuda desde recepción.
         </p>
+        <Link href="/admin/usuarios/nuevo" className="btn">Registrar persona asistida</Link>
         <form method="get" className="flex flex-wrap gap-2">
           <input name="q" defaultValue={q} className="input max-w-sm" placeholder="Buscar por RUT, nombre o correo" />
           <button type="submit" className="btn">Buscar</button>
@@ -57,7 +54,7 @@ export default async function UsuariosPage({
               <th className="bg-section px-3 py-2 text-left">Celular</th>
               <th className="bg-section px-3 py-2 text-left">Registrado</th>
               <th className="bg-section px-3 py-2 text-left">Rol</th>
-          <th className="bg-section px-3 py-2 text-left">Permisos y acción</th>
+          <th className="bg-section px-3 py-2 text-left">Acción</th>
             </tr>
           </thead>
           <tbody>
@@ -79,7 +76,6 @@ export default async function UsuariosPage({
                 </td>
                 <td className="px-3 py-2">
                   <RolBotones id={u.id} rol={u.role} esActual={u.id === actual.id} />
-                  <PermisosUsuario id={u.id} datos={u} espacios={espacios} />
                 </td>
               </tr>
             ))}

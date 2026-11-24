@@ -18,7 +18,8 @@ En **SQL Editor → New query**, ejecuta en este orden, pegando el archivo compl
 4. `supabase/migrations/0004_perfiles_y_configuracion.sql`
 5. `supabase/migrations/0005_campos_registro.sql`
 6. `supabase/migrations/0006_inicio_y_aprobaciones.sql`
-7. `supabase/migrations/0007_residencia_cupos_solicitudes.sql` (residencia temporal, límites semanales/mensuales y aprobación de solicitudes de eventos)
+7. `supabase/migrations/0007_residencia_cupos_solicitudes.sql` (base de permisos de residencia, límites y asistencia de eventos)
+8. `supabase/migrations/0008_residencia_y_cupo_semanal.sql` (espacio exclusivo de Residencia, cupo global de 15 h/semana y unicidad del RUT normalizado)
 
 > `schema.sql` e `index.html` son el prototipo anterior, conservados solo como referencia. No los ejecutes.
 
@@ -30,11 +31,12 @@ Copia `.env.example` a `.env.local` y completa:
 |---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | URL del proyecto |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Clave pública (anon) |
+| `SUPABASE_SERVICE_ROLE_KEY` | Clave secreta solo servidor para crear cuentas asistidas desde recepción |
 | `CHECKIN_TIMEOUT_SECONDS` | `20` demo · `900` real (15 min) |
 | `NEXT_PUBLIC_TZ` | `America/Santiago` |
 | `CRON_SECRET` | Secreto para `/api/cron/expirar` (opcional) |
 
-La clave `service_role` **no** se usa: toda la seguridad va por RLS.
+La clave `service_role` se usa solo dentro de una acción aislada del servidor para crear cuentas asistidas por recepción. Debe configurarse como `SUPABASE_SERVICE_ROLE_KEY` en el entorno privado del servidor y nunca exponerse al navegador. El resto de la aplicación usa RLS.
 
 ## 4. Crear el primer administrador
 
@@ -71,8 +73,10 @@ Las reservas confirmadas cuyo `inicio + CHECKIN_TIMEOUT_SECONDS` ya pasó se mar
 - Sin doble reserva: constraint de exclusión GiST sobre `(space_id, tstzrange(inicio, fin))` para estados activos.
 - Tres declaraciones obligatorias por reserva: `CHECK` en BD (`acepta_datos and acepta_imagen and acepta_responsabilidad`) y versión legal guardada (`legal_texts`).
 - Snapshot del perfil en cada reserva (`snapshot` JSONB + columnas planas para filtros).
-- Residencia temporal asignable desde Administración → Usuarios, con espacio y período; topes personales de horas por semana/mes validados también en Postgres.
-- Solicitudes de eventos externas: quedan pendientes, no bloquean disponibilidad hasta la aprobación administrativa y registran asistencia de inscritos desde el panel.
+- Residencia asignable por administración desde Administración → Residencia y horas, con espacio exclusivo y período de vigencia.
+- Cupo de 15 horas semanales por defecto, ajustable globalmente o por persona, con consumo asociado al RUT normalizado y validado en Postgres.
+- Eventos creados, editados, publicados y ocultados por administración; las personas los ven en Eventos y se pueden registrar las asistencias.
+- Registro asistido de usuarios desde Administración → Usuarios: genera una clave temporal y obliga a cambiarla al primer acceso.
 
 ## Pendiente / próximas mejoras
 

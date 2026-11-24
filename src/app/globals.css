@@ -4,25 +4,25 @@
 
 /* ===================== Tokens de tema (claro / oscuro) ===================== */
 :root {
-  --c-base: 255 255 255;
+  --c-base: 247 250 255;
   --c-surface: 255 255 255;
-  --c-section: 234 246 251;
-  --c-ink: 31 58 77;
-  --c-mute: 90 114 133;
-  --c-line: 220 239 245;
-  --c-edge: 191 230 240;
-  --c-brand: 31 169 182;
-  --c-brand-deep: 18 128 140;
+  --c-section: 234 242 253;
+  --c-ink: 25 43 67;
+  --c-mute: 91 108 132;
+  --c-line: 222 231 244;
+  --c-edge: 202 216 237;
+  --c-brand: 58 123 216;
+  --c-brand-deep: 32 82 158;
   --c-onbrand: 255 255 255;
-  --c-brand-bg: 234 246 251;
-  --c-alert: 138 82 0;
-  --c-alert-bg: 253 243 226;
-  --c-alert-line: 240 198 122;
+  --c-brand-bg: 234 242 253;
+  --c-alert: 139 83 12;
+  --c-alert-bg: 255 246 229;
+  --c-alert-line: 235 188 101;
   --c-bad: 156 59 54;
   --c-bad-bg: 251 228 226;
   --c-ok: 23 96 63;
   --c-ok-bg: 220 244 234;
-  --c-focus: 14 107 117;
+  --c-focus: 31 91 174;
 }
 
 .dark {
@@ -33,18 +33,18 @@
   --c-mute: 167 195 207;
   --c-line: 39 74 89;
   --c-edge: 54 96 110;
-  --c-brand: 99 201 208;
-  --c-brand-deep: 127 219 228;
+  --c-brand: 107 164 245;
+  --c-brand-deep: 136 183 245;
   --c-onbrand: 8 38 44;
-  --c-brand-bg: 24 48 58;
-  --c-alert: 240 177 90;
-  --c-alert-bg: 58 44 21;
-  --c-alert-line: 122 90 36;
+  --c-brand-bg: 24 44 72;
+  --c-alert: 255 194 97;
+  --c-alert-bg: 59 45 26;
+  --c-alert-line: 128 94 44;
   --c-bad: 232 154 147;
   --c-bad-bg: 58 32 30;
   --c-ok: 126 214 174;
   --c-ok-bg: 20 51 39;
-  --c-focus: 143 227 234;
+  --c-focus: 149 190 255;
 }
 
 @layer base {
@@ -56,6 +56,7 @@
     font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
     font-size: 15px;
     line-height: 1.5;
+    background-image: radial-gradient(circle at 12% 0%, rgb(var(--c-brand) / 0.045), transparent 28rem);
   }
   h1, h2, h3 {
     @apply font-bold;
@@ -73,13 +74,14 @@
     @apply mx-auto w-full max-w-6xl px-4 sm:px-6;
   }
   .card {
-    @apply rounded-card border border-edge bg-surface p-4 shadow-sm sm:p-5;
+    @apply rounded-card border border-edge bg-surface p-4 shadow-sm transition-shadow sm:p-5;
   }
+  .card:hover { box-shadow: 0 12px 28px rgb(27 61 105 / 0.08); }
   .panel {
     @apply rounded-card border border-edge bg-section p-4 sm:p-5;
   }
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg border-0 bg-brand-deep px-4 py-2 font-semibold text-onbrand transition-colors disabled:cursor-not-allowed disabled:opacity-45;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border-0 bg-brand-deep px-4 py-2 font-semibold text-onbrand shadow-sm transition-all disabled:cursor-not-allowed disabled:opacity-45;
   }
   .btn:hover:not(:disabled) {
     filter: brightness(1.06);
@@ -117,7 +119,7 @@
   .t-finalizada { @apply bg-section text-mute; }
 
   .nav-link {
-    @apply rounded-lg px-3 py-2 font-semibold text-mute transition-colors hover:text-brand-deep;
+    @apply min-h-10 whitespace-nowrap rounded-xl px-3 py-2 font-semibold text-mute transition-colors hover:bg-brandbg hover:text-brand-deep;
   }
   .nav-link-activo {
     @apply bg-brandbg text-brand-deep;
@@ -128,6 +130,13 @@
   .leyenda-dot {
     @apply inline-block h-3 w-3 rounded;
   }
+}
+
+@media (max-width: 639px) {
+  .contenedor { @apply px-4; }
+  .nav-mobile-scroll { scrollbar-width: none; }
+  .nav-mobile-scroll::-webkit-scrollbar { display: none; }
+  input, select, textarea { font-size: 16px; }
 }
 
 /* Foco visible en todo lo interactivo */

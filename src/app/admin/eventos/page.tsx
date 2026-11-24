@@ -3,8 +3,8 @@ import { createSupabaseServer } from '@/lib/supabase/server';
 import { fechaHoraTexto, hh } from '@/lib/tiempo';
 import { EventoForm } from './EventoForm';
 import { ToggleEvento } from './ToggleEvento';
-import { RevisionSolicitud } from './RevisionSolicitud';
 import { AsistenciaBoton } from './AsistenciaBoton';
+import { EditarEventoForm } from './EditarEventoForm';
 
 export const metadata = { title: 'Eventos · Administración' };
 
@@ -13,12 +13,10 @@ interface EventoAdmin {
   titulo: string;
   inicio: string;
   fin: string;
+  descripcion: string | null;
+  space_id: number | null;
   cupo: number;
   activo: boolean;
-  estado: string;
-  asistentes: string | null;
-  solicitado_por: string | null;
-  profiles: { nombre_completo: string; correo: string } | null;
   spaces: { nombre: string } | null;
   inscripciones: { id: number; asistio_at: string | null; profiles: { nombre_completo: string; correo: string; rut: string } | null }[];
 }
@@ -27,9 +25,9 @@ export default async function EventosAdminPage() {
   await requireAdmin();
   const supabase = await createSupabaseServer();
 
-  const { data: eventosRaw } = await supabase
+  const { data: eventosRaw, error: errorEventos } = await supabase
     .from('eventos')
-    .select('id, titulo, inicio, fin, cupo, activo, estado, asistentes, solicitado_por, profiles!eventos_solicitado_por_fkey(nombre_completo, correo), spaces(nombre), inscripciones(id, asistio_at, profiles(nombre_completo, correo, rut))')
+    .select('id, titulo, descripcion, inicio, fin, cupo, activo, space_id, spaces(nombre), inscripciones(id, asistio_at, profiles(nombre_completo, correo, rut))')
     .order('inicio', { ascending: false });
   const eventos = (eventosRaw ?? []) as unknown as EventoAdmin[];
 
@@ -39,8 +37,10 @@ export default async function EventosAdminPage() {
     <div className="space-y-5">
       <section className="panel">
         <h1>Eventos</h1>
-        <p className="mt-1 text-mute">Programa eventos y revisa solicitudes externas. Una solicitud aprobada bloquea automáticamente el espacio en el calendario.</p>
+        <p className="mt-1 text-mute">Crea y administra eventos. Los eventos publicados aparecen en la pestaña Eventos para que las personas se inscriban.</p>
       </section>
+
+      {errorEventos && <p role="alert" className="card text-sm text-bad">No se pudieron cargar los eventos: {errorEventos.message}. Revisa que la migración 0003_eventos.sql esté aplicada y que esta cuenta tenga rol de administrador.</p>}
 
       <EventoForm espacios={(espaciosRaw ?? []) as { id: number; nombre: string }[]} />
 
@@ -55,15 +55,13 @@ export default async function EventosAdminPage() {
                   {fechaHoraTexto(e.inicio)} a {hh(e.fin)} · {e.spaces?.nombre ?? 'Sin espacio'} ·{' '}
                   {e.inscripciones.length}/{e.cupo} inscritos
                 </p>
-                {e.estado === 'pendiente' && <p className="mt-1 text-sm text-alert">Solicitud de {e.profiles?.nombre_completo ?? 'usuario'} ({e.profiles?.correo ?? 'sin correo'})</p>}
               </div>
               <div className="flex items-center gap-2">
-                <span className={`tag ${e.estado === 'pendiente' ? 't-pendiente' : e.activo ? 't-checkin' : 't-cancelada'}`}>{e.estado === 'pendiente' ? 'Pendiente' : e.estado === 'rechazado' ? 'Rechazado' : e.activo ? 'Publicado' : 'Oculto'}</span>
-                {e.estado === 'aprobado' && <ToggleEvento id={e.id} activo={e.activo} />}
+                <span className={`tag ${e.activo ? 't-checkin' : 't-cancelada'}`}>{e.activo ? 'Publicado' : 'Oculto'}</span>
+                <ToggleEvento id={e.id} activo={e.activo} />
               </div>
             </div>
-
-            {e.estado === 'pendiente' && <div className="space-y-3"><p className="whitespace-pre-wrap text-sm">{e.asistentes || 'Sin lista de asistentes'}</p><RevisionSolicitud id={e.id} /></div>}
+            <EditarEventoForm evento={e} espacios={(espaciosRaw ?? []) as { id: number; nombre: string }[]} />
 
             {e.inscripciones.length > 0 && (
               <details>

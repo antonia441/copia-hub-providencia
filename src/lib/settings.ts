@@ -50,3 +50,13 @@ export async function modoDemo(): Promise<boolean> {
   }
   return false;
 }
+
+export async function limiteHorasSemanalesGlobal(): Promise<number> {
+  try {
+    const v = await leerClave('limite_horas_semanal_global');
+    if (v !== null && Number.isFinite(Number(v)) && Number(v) >= 0) return Number(v);
+  } catch {
+    /* migration not applied yet */
+  }
+  return 15;
+}

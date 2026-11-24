@@ -1,5 +1,5 @@
 import { requireUser } from '@/lib/auth';
-import { checkinTimeoutSegundos } from '@/lib/settings';
+import { checkinTimeoutSegundos, limiteHorasSemanalesGlobal } from '@/lib/settings';
 import { createSupabaseServer } from '@/lib/supabase/server';
 import {
   convertirLocalAUtc,
@@ -73,10 +73,11 @@ export default async function ReservasPage({
   };
   const usadoSemana = (usoRaw ?? []).filter((r) => semanaKey(fechaLocal(new Date(r.inicio))) === semanaKey(hoy))
     .reduce((sum, r) => sum + (new Date(r.fin).getTime() - new Date(r.inicio).getTime()) / 3600000, 0);
-  const usadoMes = (usoRaw ?? []).filter((r) => fechaLocal(new Date(r.inicio)).slice(0, 7) === hoy.slice(0, 7))
-    .reduce((sum, r) => sum + (new Date(r.fin).getTime() - new Date(r.inicio).getTime()) / 3600000, 0);
-  const saldoSemanal = perfil.limite_horas_semanal == null ? null : Math.max(0, perfil.limite_horas_semanal - usadoSemana);
-  const saldoMensual = perfil.limite_horas_mensual == null ? null : Math.max(0, perfil.limite_horas_mensual - usadoMes);
+  const limiteSemanal = perfil.limite_horas_semanal ?? await limiteHorasSemanalesGlobal();
+  const saldoSemanal = Math.max(0, limiteSemanal - usadoSemana);
+  const residenteVigente = perfil.residente && !!perfil.residente_space_id
+    && !!perfil.residente_desde && !!perfil.residente_hasta
+    && hoy >= perfil.residente_desde && hoy <= perfil.residente_hasta;
 
   return (
     <div className="space-y-6 py-4">
@@ -87,8 +88,8 @@ export default async function ReservasPage({
           puede tomar un bloque ya reservado. El check-in vence{' '}
           <b className="text-ink">{await checkinTimeoutSegundos()} segundos</b> después del inicio.
         </p>
-        {perfil.residente && perfil.residente_space_id && <p className="mt-2 text-sm text-brand-deep">Tienes habilitación de residente para el período {perfil.residente_desde} a {perfil.residente_hasta}. La asignación es temporal y puedes reservar otros espacios disponibles.</p>}
-        {(perfil.limite_horas_semanal != null || perfil.limite_horas_mensual != null) && <p className="mt-1 text-sm text-mute">Límites de uso: {perfil.limite_horas_semanal != null ? `${perfil.limite_horas_semanal} h/semana` : ''}{perfil.limite_horas_semanal != null && perfil.limite_horas_mensual != null ? ' · ' : ''}{perfil.limite_horas_mensual != null ? `${perfil.limite_horas_mensual} h/mes` : ''}. Se contabilizan las reservas activas de tu cuenta.</p>}
+        {residenteVigente && <p className="mt-2 rounded-lg bg-okbg px-3 py-2 text-sm text-ok">Residencia habilitada por concurso · período {perfil.residente_desde} a {perfil.residente_hasta}. El espacio asignado aparece entre tus opciones mientras esté vigente.</p>}
+        <p className="mt-2 text-sm text-mute">Tu cupo semanal es <b className="text-ink">{limiteSemanal} horas</b>; te quedan <b className="text-ink">{saldoSemanal.toFixed(1)} horas</b>. Las horas se descuentan al confirmar una reserva y el cupo se asocia a tu RUT.</p>
       </div>
 
       {espacios.length === 0 ? (
@@ -103,7 +104,7 @@ export default async function ReservasPage({
           perfil={JSON.parse(JSON.stringify(perfil))}
           versionLegal={versionLegalActual(legales)}
           saldoSemanal={saldoSemanal}
-          saldoMensual={saldoMensual}
+          limiteSemanal={limiteSemanal}
         />
       )}
     </div>

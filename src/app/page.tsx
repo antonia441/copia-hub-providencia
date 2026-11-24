@@ -58,44 +58,43 @@ export default async function InicioPage() {
   ];
 
   return (
-    <div className="space-y-10 py-6">
+    <div className="space-y-8 py-4 sm:space-y-10 sm:py-7">
       {/* Hero */}
-      <section className="panel grid items-center gap-6 md:grid-cols-[1.2fr_1fr]">
+      <section className="panel grid items-center gap-6 overflow-hidden border-brand/30 bg-gradient-to-br from-brandbg via-surface to-white p-5 shadow-sm sm:gap-8 sm:p-8 md:grid-cols-[1.15fr_1fr]">
         <div className="space-y-4">
-          <p className="text-sm font-bold uppercase tracking-wide text-brand-deep">
-            Municipalidad de Providencia · Centro de Innovación Pública
-          </p>
-          <h1 className="text-3xl leading-tight sm:text-4xl">
+          <span className="tag t-confirmada">Centro de Innovación Pública</span>
+          <h1 className="max-w-2xl text-3xl leading-tight sm:text-4xl">
             Reserva el cowork y las salas del Hub Providencia
           </h1>
-          <p className="text-mute">
+          <p className="max-w-xl text-base text-mute sm:text-lg">
             Mira en vivo cómo está cada espacio, reserva tu bloque y haz check-in al llegar.
             Lunes a jueves 08:30–18:00 y viernes 08:30–17:00.
           </p>
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:flex-wrap">
             {perfil ? (
-              <Link href="/reservas" className="btn">Reservar ahora</Link>
+              <Link href="/reservas" className="btn w-full sm:w-auto">Reservar ahora</Link>
             ) : (
               <>
-                <Link href="/registro" className="btn">Crear cuenta</Link>
-                <Link href="/login" className="btn btn-sec">Iniciar sesión</Link>
+                <Link href="/registro" className="btn w-full sm:w-auto">Crear cuenta</Link>
+                <Link href="/login" className="btn btn-sec w-full sm:w-auto">Iniciar sesión</Link>
               </>
             )}
+            <a href="#disponibilidad" className="btn btn-sec w-full sm:w-auto">Ver disponibilidad</a>
           </div>
         </div>
-        <div>
+        <div className="relative overflow-hidden rounded-card border border-edge bg-white p-2 shadow-md sm:p-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/assets/edificio.png"
             alt="Plano del edificio del Hub Providencia: piso -1 industrias creativas, piso 1 cowork, salas y espacio de charlas, piso 2 prototipado y GovTech Lab"
-            className="w-full rounded-card border border-edge bg-surface"
+            className="max-h-[320px] w-full rounded-xl object-contain sm:max-h-[390px]"
             loading="lazy"
           />
         </div>
       </section>
 
       {/* Disponibilidad en vivo */}
-      <section className="space-y-4">
+      <section id="disponibilidad" className="scroll-mt-36 space-y-4 sm:scroll-mt-28">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
             <h2>Cómo está hasta la hora</h2>

@@ -31,7 +31,7 @@ interface Props {
   versionLegal: string;
   espacioInicial?: number | null;
   saldoSemanal: number | null;
-  saldoMensual: number | null;
+  limiteSemanal: number;
 }
 
 const inicial: EstadoAccion = {};
@@ -44,7 +44,7 @@ function etiquetaFecha(fecha: string, fechas: string[]): string {
   return base.charAt(0).toUpperCase() + base.slice(1);
 }
 
-export function ReservarForm({ espacios, legales, ocupacion, fechas, perfil, versionLegal, espacioInicial, saldoSemanal, saldoMensual }: Props) {
+export function ReservarForm({ espacios, legales, ocupacion, fechas, perfil, versionLegal, espacioInicial, saldoSemanal, limiteSemanal }: Props) {
   const [estado, action, pendiente] = useActionState(crearReserva, inicial);
 
   const primeraValida = fechas.find((f) => bloquesDelDia(f).length > 0) ?? fechas[0];
@@ -105,6 +105,8 @@ export function ReservarForm({ espacios, legales, ocupacion, fechas, perfil, ver
     !!finDate &&
     !conflicto &&
     opcionesDuracion.includes(duracionMin);
+  const horasReserva = duracionMin / 60;
+  const superaSaldoSemanal = saldoSemanal !== null && horasReserva > saldoSemanal;
 
   const todasAceptadas = checks.datos && checks.imagen && checks.responsabilidad;
 
@@ -256,7 +258,7 @@ export function ReservarForm({ espacios, legales, ocupacion, fechas, perfil, ver
                 <div className="mb-3 rounded-md bg-ink py-1.5 text-center text-xs font-bold uppercase tracking-[0.2em] text-base">
                   Elige tu horario
                 </div>
-                {(saldoSemanal !== null || saldoMensual !== null) && <p className="mb-3 rounded-lg bg-brandbg px-3 py-2 text-sm text-brand-deep">Saldo disponible: {saldoSemanal !== null ? `${saldoSemanal.toFixed(1)} h esta semana` : ''}{saldoSemanal !== null && saldoMensual !== null ? ' · ' : ''}{saldoMensual !== null ? `${saldoMensual.toFixed(1)} h este mes` : ''}.</p>}
+                <p className="mb-3 rounded-lg bg-brandbg px-3 py-2 text-sm text-brand-deep">Saldo semanal: <b>{saldoSemanal?.toFixed(1) ?? '0.0'} h</b> de {limiteSemanal} h. Tu cupo se descuenta al confirmar y está vinculado a tu RUT.</p>
                 <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6">
                   {bloques.map((b) => {
                     const iniIso = b.inicio.toISOString();
@@ -386,6 +388,8 @@ export function ReservarForm({ espacios, legales, ocupacion, fechas, perfil, ver
                 {espacio?.requiere_aprobacion ? ' · pendiente de aprobación' : ''}
               </p>
             )}
+            {inicio && <div className="rounded-lg border border-alertline bg-alertbg p-3 text-sm text-alert"><b>Descuento de horas</b><br />Esta reserva usará {(duracionMin / 60).toFixed(1)} h de tu cupo semanal de {limiteSemanal} h. Después de reservar te quedarán {Math.max(0, (saldoSemanal ?? 0) - duracionMin / 60).toFixed(1)} h. La reserva queda descontada al confirmarla.</div>}
+            {superaSaldoSemanal && <p role="alert" className="text-sm text-bad">La duración elegida supera tu saldo semanal. Elige un bloque más corto.</p>}
 
             <fieldset className="space-y-3">
               <legend className="mb-2 text-sm font-semibold">
@@ -441,7 +445,7 @@ export function ReservarForm({ espacios, legales, ocupacion, fechas, perfil, ver
             <button type="button" className="btn btn-sec" onClick={() => setPaso(1)}>
               Volver
             </button>
-            <button type="submit" className="btn" disabled={pendiente || !todasAceptadas}>
+            <button type="submit" className="btn" disabled={pendiente || !todasAceptadas || superaSaldoSemanal}>
               {pendiente ? 'Reservando…' : 'Reservar'}
             </button>
           </div>

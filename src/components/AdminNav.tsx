@@ -9,6 +9,7 @@ const secciones = [
   { href: '/admin/eventos', etiqueta: 'Eventos' },
   { href: '/admin/espacios', etiqueta: 'Espacios' },
   { href: '/admin/usuarios', etiqueta: 'Usuarios' },
+  { href: '/admin/residencia', etiqueta: 'Residencia y horas' },
 ];
 
 export function AdminNav() {
