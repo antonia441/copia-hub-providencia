@@ -20,6 +20,7 @@ En **SQL Editor → New query**, ejecuta en este orden, pegando el archivo compl
 6. `supabase/migrations/0006_inicio_y_aprobaciones.sql`
 7. `supabase/migrations/0007_residencia_cupos_solicitudes.sql` (base de permisos de residencia, límites y asistencia de eventos)
 8. `supabase/migrations/0008_residencia_y_cupo_semanal.sql` (espacio exclusivo de Residencia, cupo global de 15 h/semana y unicidad del RUT normalizado)
+9. `supabase/migrations/0009_archivos_reservas.sql` (archivos privados y revisión de reservas de laboratorio)
 
 > `schema.sql` e `index.html` son el prototipo anterior, conservados solo como referencia. No los ejecutes.
 

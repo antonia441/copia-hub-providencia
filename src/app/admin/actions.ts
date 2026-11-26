@@ -246,7 +246,7 @@ export async function subirImagen(formData: FormData): Promise<{ url?: string; e
 }
 
 function leerEspacio(formData: FormData):
-  | { valores: { nombre: string; tipo: string; piso: string | null; capacidad: number; max_bloques: number; imagen_url: string | null }; error?: undefined }
+  | { valores: { nombre: string; tipo: string; piso: string | null; capacidad: number; max_bloques: number; requiere_archivo: boolean; imagen_url: string | null }; error?: undefined }
   | { error: string; valores?: undefined } {
   const nombre = String(formData.get('nombre') ?? '').trim();
   const tipo = String(formData.get('tipo') ?? '');
@@ -261,5 +261,41 @@ function leerEspacio(formData: FormData):
   if (!Number.isInteger(max_bloques) || max_bloques < 1 || max_bloques > 24) {
     return { error: 'Máximo de horas debe ser entre 1 y 24.' };
   }
-  return { valores: { nombre, tipo, piso, capacidad, max_bloques, imagen_url } };
+  const requiere_archivo = formData.get('requiere_archivo') === 'true';
+  return { valores: { nombre, tipo, piso, capacidad, max_bloques, requiere_archivo, imagen_url } };
+}
+
+export async function revisarReserva(_prev: EstadoAdmin, formData: FormData): Promise<EstadoAdmin> {
+  await requireAdmin();
+  const id = Number(formData.get('id'));
+  const decision = formData.get('decision');
+  if (!Number.isSafeInteger(id) || id < 1 || (decision !== 'aprobar' && decision !== 'rechazar')) {
+    return { error: 'La solicitud o la decisión no es válida.' };
+  }
+
+  const aprobar = decision === 'aprobar';
+  const tiempo = formData.get('minutos');
+  const minutos = aprobar && tiempo !== null ? Number(tiempo) : null;
+  if (minutos !== null && (!Number.isInteger(minutos) || minutos < 1 || minutos > 10080)) {
+    return { error: 'Ingresa un tiempo estimado en minutos, entre 1 y 10.080.' };
+  }
+
+  const supabase = await createSupabaseServer();
+  const { error } = await supabase.rpc('resolver_reserva', {
+    p_id: id, p_aprobar: aprobar, p_minutos: minutos,
+    p_motivo: String(formData.get('motivo') ?? '').trim().slice(0, 500),
+  });
+  if (error) {
+    if (error.message.includes('LIMITE_SEMANAL')) {
+      return { error: error.message.replace('LIMITE_SEMANAL: ', '') + '. La solicitud sigue pendiente.' };
+    }
+    return { error: error.code === 'P0001' ? error.message : 'No se pudo resolver la solicitud.' };
+  }
+
+  revalidatePath('/admin/registros');
+  revalidatePath('/admin/registros/' + id);
+  revalidatePath('/reservas');
+  revalidatePath('/mis-reservas');
+  revalidatePath('/');
+  return { ok: aprobar ? 'Reserva aprobada.' : 'Solicitud rechazada. El bloque quedó libre.' };
 }

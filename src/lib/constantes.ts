@@ -71,6 +71,10 @@ export const GENEROS: { valor: string; etiqueta: string }[] = [
 
 export const ESTADOS_RESERVA = [
   'pendiente',
+  'pendiente_aprobacion',
+  'rechazada',
+  'en_uso',
+  'checkout_automatico',
   'confirmada',
   'checkin',
   'expirada',
@@ -81,6 +85,10 @@ export type EstadoReserva = (typeof ESTADOS_RESERVA)[number];
 
 export const ETIQUETAS_ESTADO: Record<EstadoReserva, string> = {
   pendiente: 'Pendiente',
+  pendiente_aprobacion: 'Pendiente de aprobación',
+  rechazada: 'Rechazada',
+  en_uso: 'En uso',
+  checkout_automatico: 'Salida automática',
   confirmada: 'Confirmada',
   checkin: 'En uso',
   expirada: 'Expirada',

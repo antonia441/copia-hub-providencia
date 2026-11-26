@@ -6,6 +6,7 @@ import { ETIQUETAS_ESTADO, type EstadoReserva } from '@/lib/constantes';
 import { fechaHoraTexto, hh } from '@/lib/tiempo';
 import type { ReservaConEspacio } from '@/lib/reservas';
 import { AccionesReserva } from './acciones-reserva';
+import { RevisionReservaForm } from './RevisionReservaForm';
 
 export const metadata = { title: 'Detalle de reserva · Administración' };
 
@@ -35,6 +36,12 @@ export default async function DetalleReservaPage({
     .eq('reservation_id', reserva.id)
     .order('ts', { ascending: false });
 
+  const descarga = reserva.archivo_ruta
+    ? await supabase.storage.from('archivos-reservas').createSignedUrl(reserva.archivo_ruta, 600, {
+        download: reserva.archivo_nombre || 'archivo-reserva',
+      })
+    : null;
+
   const siNo = (v: boolean) => (v ? 'Sí' : 'No');
 
   return (
@@ -55,6 +62,16 @@ export default async function DetalleReservaPage({
           {ETIQUETAS_ESTADO[reserva.estado as EstadoReserva]}
         </span>
       </section>
+
+      {(reserva.archivo_ruta || reserva.estado === 'pendiente_aprobacion') && (
+        <section className="card space-y-3">
+          <h2>Revisión de la reserva</h2>
+          {descarga?.data && <a href={descarga.data.signedUrl} className="btn btn-sec max-w-full break-all">Descargar {reserva.archivo_nombre}</a>}
+          {descarga?.error && <p role="alert" className="text-bad">El archivo adjunto no está disponible.</p>}
+          {reserva.minutos_aprobados != null && <p>Tiempo estimado aprobado: {reserva.minutos_aprobados} min.</p>}
+          {reserva.estado === 'pendiente_aprobacion' && <RevisionReservaForm id={reserva.id} tieneArchivo={!!reserva.archivo_ruta} />}
+        </section>
+      )}
 
       <AccionesReserva id={reserva.id} estado={reserva.estado} />
 

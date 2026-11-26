@@ -78,6 +78,11 @@ export function EspacioForm({ espacio }: { espacio?: Espacio }) {
         </div>
       </div>
 
+      <label className="flex items-start gap-2 text-sm">
+        <input type="checkbox" name="requiere_archivo" value="true" defaultChecked={espacio?.requiere_archivo} />
+        <span>Solicitar un archivo al reservar. Administración revisará la solicitud y fijará el tiempo que se descontará del cupo.</span>
+      </label>
+
       <div>
         <label htmlFor="imagen" className="etiqueta">Imagen del espacio</label>
         <input

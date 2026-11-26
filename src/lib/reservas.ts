@@ -13,6 +13,7 @@ export interface Espacio {
   max_bloques: number;
   max_horas_reserva?: number | null;
   requiere_aprobacion?: boolean;
+  requiere_archivo?: boolean;
 }
 
 export interface Ocupacion {
@@ -26,6 +27,9 @@ export interface Ocupacion {
 export interface Reserva {
   id: number;
   user_id: string;
+  archivo_ruta?: string | null;
+  archivo_nombre?: string | null;
+  minutos_aprobados?: number | null;
   space_id: number;
   inicio: string;
   fin: string;

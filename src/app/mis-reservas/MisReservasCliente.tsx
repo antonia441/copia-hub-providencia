@@ -107,6 +107,16 @@ function TarjetaReserva({
         <span className={`tag t-${estado}`}>{ETIQUETAS_ESTADO[estado]}</span>
       </div>
 
+      {reserva.archivo_nombre && (
+        <p className="break-words text-sm text-mute">
+          Archivo: {reserva.archivo_nombre}.{' '}
+          {estado === 'pendiente_aprobacion' && 'En revisión. Aún no se han descontado horas.'}
+          {estado === 'rechazada' && 'La solicitud fue rechazada. Conservas tu saldo.'}
+          {reserva.minutos_aprobados != null && ['confirmada', 'checkin', 'en_uso', 'finalizada', 'checkout_automatico'].includes(estado)
+            && `Tiempo aprobado y descontado: ${reserva.minutos_aprobados} min.`}
+        </p>
+      )}
+
       {estado === 'confirmada' && (
         <CuentaRegresiva
           plazo={new Date(new Date(reserva.inicio).getTime() + timeoutSegundos * 1000).toISOString()}

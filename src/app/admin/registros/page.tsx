@@ -45,6 +45,9 @@ export default async function RegistrosPage({
           <h1>Registros de uso</h1>
           <p className="mt-1 text-mute">{filas.length} reservas encontradas.</p>
         </div>
+        <Link href="/admin/registros?estado=pendiente_aprobacion" className="btn btn-sec">
+          Ver solicitudes pendientes
+        </Link>
         <Link href={`/admin/registros/exportar${qs ? `?${qs}` : ''}`} className="btn">
           Exportar CSV / Excel
         </Link>

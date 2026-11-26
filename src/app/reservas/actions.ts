@@ -1,5 +1,6 @@
 'use server';
 
+import { randomUUID } from 'node:crypto';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { requireUser } from '@/lib/auth';
@@ -25,6 +26,7 @@ function mensajeErrorPostgres(msg: string): string {
     || m.includes('apertura') || m.includes('cierre') || m.includes('lunes')) {
     return msg;
   }
+  if (m.includes('archivo_requerido')) return 'Adjunta un archivo válido para enviar la solicitud.';
   if (m.includes('aceptaciones_obligatorias')) {
     return 'Debes aceptar las tres declaraciones legales para reservar.';
   }
@@ -118,8 +120,23 @@ export async function crearReserva(
     .eq('vigente', true);
   const legalVersion = versionLegalActual((legales ?? []) as { clave: string; version: string; texto: string }[]);
 
+  let archivo: { archivo_ruta: string; archivo_nombre: string } | undefined;
+  if (espacio.requiere_archivo) {
+    const archivoSubido = formData.get('archivo');
+    if (!(archivoSubido instanceof File) || archivoSubido.size === 0 || !archivoSubido.name.trim()) {
+      return { error: 'Adjunta el archivo que necesita revisar el Hub.' };
+    }
+    if (archivoSubido.size > 4 * 1024 * 1024) return { error: 'El archivo puede pesar hasta 4 MB.' };
+
+    const ruta = `${perfil.id}/${randomUUID()}`;
+    const { error: errorCarga } = await supabase.storage.from('archivos-reservas')
+      .upload(ruta, archivoSubido, { contentType: 'application/octet-stream' });
+    if (errorCarga) return { error: 'No se pudo subir el archivo. Vuelve a intentarlo.' };
+    archivo = { archivo_ruta: ruta, archivo_nombre: archivoSubido.name.trim().slice(0, 255) };
+  }
+
   const ahora = new Date().toISOString();
-  const estadoInicial = (espacio as { requiere_aprobacion?: boolean }).requiere_aprobacion
+  const estadoInicial = espacio.requiere_archivo || espacio.requiere_aprobacion
     ? 'pendiente_aprobacion'
     : 'confirmada';
   const { data: creada, error } = await supabase
@@ -130,6 +147,7 @@ export async function crearReserva(
       inicio: inicioIso,
       fin: finIso,
       estado: estadoInicial,
+      ...archivo,
       snapshot: snapshotDelPerfil(perfil),
       rut: perfil.rut,
       nombre_completo: perfil.nombre_completo,
@@ -152,6 +170,7 @@ export async function crearReserva(
     .single();
 
   if (error || !creada) {
+    if (archivo) await supabase.storage.from('archivos-reservas').remove([archivo.archivo_ruta]);
     return { error: mensajeErrorPostgres(error?.message ?? '') };
   }
 

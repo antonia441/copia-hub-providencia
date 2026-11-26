@@ -1,7 +1,22 @@
 -- Residencia asignada por administración y cupo semanal por RUT.
 -- Ejecutar después de 0007.
 
+begin;
+
 alter table public.spaces add column if not exists solo_residentes boolean not null default false;
+
+-- 0001 insertó los espacios iniciales con IDs explícitos. Si la secuencia
+-- quedó atrás, se reanuda después del mayor ID sin modificar los espacios.
+do $$
+declare
+  secuencia regclass := pg_get_serial_sequence('public.spaces', 'id')::regclass;
+  mayor_id bigint := (select max(id) from public.spaces);
+begin
+  if mayor_id >= 1 and mayor_id >= coalesce(pg_sequence_last_value(secuencia), 0) then
+    execute format('alter table public.spaces alter column id restart with %s', mayor_id + 1);
+  end if;
+end $$;
+
 insert into public.spaces (nombre,tipo,piso,capacidad,activo,max_bloques,max_horas_reserva,requiere_aprobacion,solo_residentes,descripcion,reglas)
 select 'Residencia Hub','cowork','Hub Providencia',1,true,15,15,false,true,
        'Espacio de uso exclusivo para cuentas habilitadas por administración mediante concurso.',
@@ -110,4 +125,6 @@ update public.eventos set estado='rechazado',activo=false
 where solicitado_por is not null and estado='pendiente';
 drop policy if exists "eventos: solicitar" on public.eventos;
 drop function if exists public.revisar_solicitud_evento(bigint,boolean);
+
+commit;
 

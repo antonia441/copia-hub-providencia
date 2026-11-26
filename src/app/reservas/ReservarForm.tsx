@@ -30,7 +30,7 @@ interface Props {
   perfil: PerfilResumen;
   versionLegal: string;
   espacioInicial?: number | null;
-  saldoSemanal: number | null;
+  saldosPorFecha: Record<string, number>;
   limiteSemanal: number;
 }
 
@@ -44,7 +44,7 @@ function etiquetaFecha(fecha: string, fechas: string[]): string {
   return base.charAt(0).toUpperCase() + base.slice(1);
 }
 
-export function ReservarForm({ espacios, legales, ocupacion, fechas, perfil, versionLegal, espacioInicial, saldoSemanal, limiteSemanal }: Props) {
+export function ReservarForm({ espacios, legales, ocupacion, fechas, perfil, versionLegal, espacioInicial, saldosPorFecha, limiteSemanal }: Props) {
   const [estado, action, pendiente] = useActionState(crearReserva, inicial);
 
   const primeraValida = fechas.find((f) => bloquesDelDia(f).length > 0) ?? fechas[0];
@@ -61,6 +61,9 @@ export function ReservarForm({ espacios, legales, ocupacion, fechas, perfil, ver
   const [mensajeLocal, setMensajeLocal] = useState('');
 
   const espacio = espacios.find((e) => e.id === spaceId) ?? null;
+  const saldoSemanal = saldosPorFecha[fecha] ?? limiteSemanal;
+  const requiereArchivo = espacio?.requiere_archivo === true;
+  const requiereRevision = requiereArchivo || espacio?.requiere_aprobacion;
   const bloques = useMemo(() => bloquesDelDia(fecha), [fecha]);
   const ocupadas = useMemo(
     () => ocupacion.filter((o) => o.space_id === spaceId),
@@ -106,7 +109,7 @@ export function ReservarForm({ espacios, legales, ocupacion, fechas, perfil, ver
     !conflicto &&
     opcionesDuracion.includes(duracionMin);
   const horasReserva = duracionMin / 60;
-  const superaSaldoSemanal = saldoSemanal !== null && horasReserva > saldoSemanal;
+  const superaSaldoSemanal = !requiereArchivo && horasReserva > saldoSemanal;
 
   const todasAceptadas = checks.datos && checks.imagen && checks.responsabilidad;
 
@@ -204,7 +207,7 @@ export function ReservarForm({ espacios, legales, ocupacion, fechas, perfil, ver
                     {e.piso ?? '·'} · {e.capacidad} personas · máx.{' '}
                     {(e.max_horas_reserva ?? e.max_bloques)}{' '}
                     {(e.max_horas_reserva ?? e.max_bloques) === 1 ? 'hora' : 'horas'}
-                    {e.requiere_aprobacion ? ' · requiere aprobación' : ''}
+                    {e.requiere_archivo ? ' · requiere archivo y revisión' : e.requiere_aprobacion ? ' · requiere aprobación' : ''}
                   </span>
                 </button>
               ))}
@@ -242,7 +245,7 @@ export function ReservarForm({ espacios, legales, ocupacion, fechas, perfil, ver
               })}
             </div>
 
-            {espacio?.requiere_aprobacion && (
+            {requiereRevision && (
               <p className="rounded-lg bg-alertbg px-3 py-2 text-sm text-alert">
                 Este espacio requiere aprobación del Hub: tu reserva quedará{' '}
                 <b>pendiente de aprobación</b> hasta que la revisen.
@@ -258,7 +261,7 @@ export function ReservarForm({ espacios, legales, ocupacion, fechas, perfil, ver
                 <div className="mb-3 rounded-md bg-ink py-1.5 text-center text-xs font-bold uppercase tracking-[0.2em] text-base">
                   Elige tu horario
                 </div>
-                <p className="mb-3 rounded-lg bg-brandbg px-3 py-2 text-sm text-brand-deep">Saldo semanal: <b>{saldoSemanal?.toFixed(1) ?? '0.0'} h</b> de {limiteSemanal} h. Tu cupo se descuenta al confirmar y está vinculado a tu RUT.</p>
+                <p className="mb-3 rounded-lg bg-brandbg px-3 py-2 text-sm text-brand-deep">Saldo semanal: <b>{saldoSemanal.toFixed(1)} h</b> de {limiteSemanal} h. Tu cupo se descuenta al confirmar y está vinculado a tu RUT.</p>
                 <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6">
                   {bloques.map((b) => {
                     const iniIso = b.inicio.toISOString();
@@ -385,11 +388,26 @@ export function ReservarForm({ espacios, legales, ocupacion, fechas, perfil, ver
               <p className="mb-3 text-sm text-mute">
                 <b className="text-ink">{espacio.nombre}</b> · {espacio.piso} ·{' '}
                 {fechaTexto(fecha)} · {hh(inicio)} a {hh(finDate)} ({duracionMin >= 60 ? `${duracionMin / 60} h` : `${duracionMin} min`})
-                {espacio?.requiere_aprobacion ? ' · pendiente de aprobación' : ''}
+                {requiereRevision ? ' · pendiente de aprobación' : ''}
               </p>
             )}
-            {inicio && <div className="rounded-lg border border-alertline bg-alertbg p-3 text-sm text-alert"><b>Descuento de horas</b><br />Esta reserva usará {(duracionMin / 60).toFixed(1)} h de tu cupo semanal de {limiteSemanal} h. Después de reservar te quedarán {Math.max(0, (saldoSemanal ?? 0) - duracionMin / 60).toFixed(1)} h. La reserva queda descontada al confirmarla.</div>}
+            {inicio && !requiereArchivo && <div className="rounded-lg border border-alertline bg-alertbg p-3 text-sm text-alert"><b>Descuento de horas</b><br />Esta reserva usará {(duracionMin / 60).toFixed(1)} h de tu cupo semanal de {limiteSemanal} h. Después de reservar te quedarán {Math.max(0, saldoSemanal - duracionMin / 60).toFixed(1)} h. La reserva queda descontada al confirmarla.</div>}
             {superaSaldoSemanal && <p role="alert" className="text-sm text-bad">La duración elegida supera tu saldo semanal. Elige un bloque más corto.</p>}
+
+            {requiereArchivo && (
+              <div className="mb-4 space-y-2 rounded-lg border border-edge p-3">
+                <label htmlFor="archivo" className="etiqueta">Archivo para revisión *</label>
+                <input id="archivo" name="archivo" type="file" required className="input"
+                  onChange={(evento) => {
+                    const campo = evento.currentTarget;
+                    campo.setCustomValidity((campo.files?.[0]?.size ?? 0) > 4 * 1024 * 1024
+                      ? 'El archivo puede pesar hasta 4 MB.' : '');
+                    if (!campo.validity.valid && campo.files?.length) campo.reportValidity();
+                  }}
+                />
+                <p className="text-sm text-mute">Máximo 4 MB. Si el Hub aprueba el archivo, descontará el tiempo estimado de la semana del bloque. Si lo rechaza, conservarás tus horas.</p>
+              </div>
+            )}
 
             <fieldset className="space-y-3">
               <legend className="mb-2 text-sm font-semibold">
@@ -446,7 +464,7 @@ export function ReservarForm({ espacios, legales, ocupacion, fechas, perfil, ver
               Volver
             </button>
             <button type="submit" className="btn" disabled={pendiente || !todasAceptadas || superaSaldoSemanal}>
-              {pendiente ? 'Reservando…' : 'Reservar'}
+              {pendiente ? 'Enviando…' : requiereRevision ? 'Enviar a revisión' : 'Reservar'}
             </button>
           </div>
         </form>
