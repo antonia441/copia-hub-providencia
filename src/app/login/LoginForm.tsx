@@ -6,7 +6,7 @@ import { login, type EstadoForm } from '@/app/auth/actions';
 
 const inicial: EstadoForm = {};
 
-export function LoginForm() {
+export function LoginForm({ administracion = false }: { administracion?: boolean }) {
   const [estado, action, pendiente] = useActionState(login, inicial);
 
   return (
@@ -50,6 +50,8 @@ export function LoginForm() {
           className="input"
         />
       </div>
+
+      <input type="hidden" name="administracion" value={administracion ? '1' : '0'} />
 
       <button type="submit" className="btn w-full" disabled={pendiente}>
         {pendiente ? 'Entrando…' : 'Iniciar sesión'}

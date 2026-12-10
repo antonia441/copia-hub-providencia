@@ -25,6 +25,19 @@ const PERFIL_PREVIEW: Perfil = {
   updated_at: '2026-01-01T00:00:00.000Z',
 };
 
+const PERFIL_ADMIN_PREVIEW: Perfil = {
+  ...PERFIL_PREVIEW,
+  id: '00000000-0000-0000-0000-000000000002',
+  rut: '11.111.111-1',
+  nombre_completo: 'Administrador de prueba',
+  correo: 'admin@admin.com',
+  role: 'admin',
+  residente: false,
+  residente_space_id: null,
+  residente_desde: null,
+  residente_hasta: null,
+};
+
 async function perfilDePreview(): Promise<{ user: User; perfil: Perfil } | null> {
   if (
     process.env.NODE_ENV !== 'development' ||
@@ -34,17 +47,19 @@ async function perfilDePreview(): Promise<{ user: User; perfil: Perfil } | null>
   }
 
   const cookieStore = await cookies();
-  if (cookieStore.get(PREVIEW_COOKIE)?.value !== '1') return null;
+  const rolPreview = cookieStore.get(PREVIEW_COOKIE)?.value;
+  if (rolPreview !== '1' && rolPreview !== 'admin') return null;
+  const perfil = rolPreview === 'admin' ? PERFIL_ADMIN_PREVIEW : PERFIL_PREVIEW;
 
   return {
     user: {
-      id: PERFIL_PREVIEW.id,
+      id: perfil.id,
       app_metadata: {},
       user_metadata: {},
       aud: 'authenticated',
-      created_at: PERFIL_PREVIEW.created_at,
+      created_at: perfil.created_at,
     } as User,
-    perfil: PERFIL_PREVIEW,
+    perfil,
   };
 }
 

@@ -25,6 +25,7 @@ export function HomeHero({ autenticado }: HomeHeroProps) {
           </div>
         )}
 
+
       </div>
 
       <div className="relative rounded-card border border-edge bg-surface p-3 shadow-card sm:p-4">
