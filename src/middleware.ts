@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createSupabaseMiddleware } from '@/lib/supabase/middleware';
+import { PREVIEW_COOKIE } from '@/lib/preview';
 
 const RUTAS_USUARIO = ['/reservas', '/mis-reservas'];
 const RUTAS_ADMIN = ['/admin'];
@@ -16,6 +17,14 @@ function empiezaCon(ruta: string, prefijos: string[]): boolean {
  * La autoridad final está en los layouts/server components y en RLS.
  */
 export async function middleware(request: NextRequest) {
+  if (
+    process.env.NODE_ENV === 'development' &&
+    process.env.NEXT_PUBLIC_PREVIEW_AUTH === '1' &&
+    request.cookies.get(PREVIEW_COOKIE)?.value === '1'
+  ) {
+    return NextResponse.next();
+  }
+
   const { client, response } = createSupabaseMiddleware(request);
   const path = request.nextUrl.pathname;
 

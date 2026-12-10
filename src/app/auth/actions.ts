@@ -1,9 +1,13 @@
 'use server';
 
 import { redirect } from 'next/navigation';
-import { headers } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { createSupabaseServer } from '@/lib/supabase/server';
 import { validarPerfil, type DatosPerfil } from '@/lib/validacion';
+import {
+  PREVIEW_COOKIE,
+  PREVIEW_CREDENTIALS,
+} from '@/lib/preview';
 
 export interface EstadoForm {
   error?: string;
@@ -33,6 +37,28 @@ export async function login(
   const password = String(formData.get('password') ?? '');
   if (!correo || !password) {
     return { error: 'Ingresa tu correo y contraseña.' };
+  }
+
+  if (
+    process.env.NODE_ENV === 'development' &&
+    process.env.NEXT_PUBLIC_PREVIEW_AUTH === '1'
+  ) {
+    if (
+      correo !== PREVIEW_CREDENTIALS.correo ||
+      password !== PREVIEW_CREDENTIALS.password
+    ) {
+      return { error: 'Credenciales de demostración incorrectas.' };
+    }
+
+    const cookieStore = await cookies();
+    cookieStore.set(PREVIEW_COOKIE, '1', {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: false,
+      maxAge: 60 * 60 * 8,
+      path: '/',
+    });
+    redirect('/reservas');
   }
 
   const supabase = await createSupabaseServer();

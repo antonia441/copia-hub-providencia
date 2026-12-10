@@ -89,8 +89,18 @@ function TarjetaReserva({
   const checkout = useAccion(hacerCheckout);
   const cancelar = useAccion(cancelarReserva);
   const estado = reserva.estado as EstadoReserva;
+  const [ahora, setAhora] = useState(Date.now());
+
+  useEffect(() => {
+    const temporizador = setInterval(() => setAhora(Date.now()), 30_000);
+    return () => clearInterval(temporizador);
+  }, []);
 
   const mensajes = [checkin.error, checkout.error, cancelar.error].filter(Boolean) as string[];
+  const inicio = new Date(reserva.inicio).getTime();
+  const plazoCheckin = inicio + timeoutSegundos * 1000;
+  const checkinDisponible =
+    ahora >= inicio - 15 * 60 * 1000 && ahora <= plazoCheckin;
 
   return (
     <article className="card space-y-3">
@@ -117,11 +127,30 @@ function TarjetaReserva({
         </p>
       )}
 
+      {reserva.retiro_inicio && reserva.retiro_fin && (
+        <p className="rounded-control bg-okbg px-3 py-2 text-sm text-ok">
+          Retiro habilitado: {fechaHoraTexto(reserva.retiro_inicio)} a{' '}
+          {hh(reserva.retiro_fin)}
+        </p>
+      )}
+
+      {reserva.estado === 'rechazada' && reserva.motivo_revision && (
+        <p className="rounded-control bg-badbg px-3 py-2 text-sm text-bad">
+          Motivo: {reserva.motivo_revision}
+        </p>
+      )}
+
       {estado === 'confirmada' && (
         <CuentaRegresiva
           plazo={new Date(new Date(reserva.inicio).getTime() + timeoutSegundos * 1000).toISOString()}
           timeoutSegundos={timeoutSegundos}
         />
+      )}
+
+      {estado === 'confirmada' && !checkinDisponible && (
+        <p className="text-sm text-mute">
+          El check-in se habilita 15 minutos antes de la hora reservada.
+        </p>
       )}
 
       {mensajes.length > 0 && (
@@ -136,7 +165,7 @@ function TarjetaReserva({
             <button
               type="button"
               className="btn"
-              disabled={checkin.pendiente}
+              disabled={checkin.pendiente || !checkinDisponible}
               onClick={() => checkin.ejecutar(reserva.id)}
             >
               Hacer check-in

@@ -62,9 +62,12 @@ export default async function ReservasPage({
     hasta: hasta.toISOString(),
   });
   const ocupacion = (ocupacionRaw ?? []) as Ocupacion[];
-  const [anio, mes, dia] = sumarDias(hoy, -6).split('-').map(Number);
-  const inicioConsulta = convertirLocalAUtc(new Date(anio, mes - 1, dia));
-  const { data: usoRaw } = await supabase.from('reservations').select('inicio,fin,estado,archivo_ruta,minutos_aprobados')
+  const laboratorioId = espacios.find((espacio) =>
+    /laboratorio de impresión|prototipado/i.test(espacio.nombre),
+  )?.id;
+  const [anio, mes] = hoy.split('-').map(Number);
+  const inicioConsulta = convertirLocalAUtc(new Date(anio, mes - 1, 1));
+  const { data: usoRaw } = await supabase.from('reservations').select('space_id,inicio,fin,estado,archivo_ruta,minutos_aprobados')
     .eq('user_id', perfil.id).gte('inicio', inicioConsulta.toISOString()).lt('inicio', hasta.toISOString())
     .in('estado', ['pendiente', 'pendiente_aprobacion', 'confirmada', 'checkin', 'en_uso', 'finalizada', 'checkout_automatico']);
   const semanaKey = (fecha: string) => {
@@ -75,6 +78,7 @@ export default async function ReservasPage({
     return lunes.toISOString().slice(0, 10);
   };
   const usoSemanal = new Map<string, number>();
+  let usadoMensual = 0;
   for (const r of usoRaw ?? []) {
     if (r.archivo_ruta && r.estado === 'pendiente_aprobacion') continue;
     const semana = semanaKey(fechaLocal(new Date(r.inicio)));
@@ -82,8 +86,10 @@ export default async function ReservasPage({
       ? r.minutos_aprobados / 60
       : (new Date(r.fin).getTime() - new Date(r.inicio).getTime()) / 3600000;
     usoSemanal.set(semana, (usoSemanal.get(semana) ?? 0) + horas);
+    if (r.space_id === laboratorioId) usadoMensual += horas;
   }
   const limiteSemanal = perfil.limite_horas_semanal ?? await limiteHorasSemanalesGlobal();
+  const limiteMensual = perfil.limite_horas_mensual ?? limiteSemanal * 4;
   const fechas = Array.from({ length: 7 }, (_, i) => sumarDias(hoy, i));
   const saldosPorFecha = Object.fromEntries(fechas.map((fecha) => [
     fecha, Math.max(0, limiteSemanal - (usoSemanal.get(semanaKey(fecha)) ?? 0)),
@@ -93,17 +99,22 @@ export default async function ReservasPage({
     && hoy >= perfil.residente_desde && hoy <= perfil.residente_hasta;
 
   return (
-    <div className="space-y-6 py-4">
-      <div className="panel">
-        <h1>Reservar un espacio</h1>
-        <p className="mt-1 text-mute">
-          Elige el espacio, la fecha y el bloque. El calendario es compartido: nadie más
-          puede tomar un bloque ya reservado. El check-in vence{' '}
-          <b className="text-ink">{await checkinTimeoutSegundos()} segundos</b> después del inicio.
+    <div className="space-y-6 py-4 sm:py-6">
+      <header className="max-w-3xl">
+        <p className="eyebrow">Nueva reserva</p>
+        <h1 className="mt-2">Reservar un espacio</h1>
+        <p className="section-copy">
+          Elige el espacio, la fecha y el bloque. El calendario es compartido y el
+          check-in vence <b className="text-ink">{await checkinTimeoutSegundos()} segundos</b>{' '}
+          después del inicio.
         </p>
-        {residenteVigente && <p className="mt-2 rounded-lg bg-okbg px-3 py-2 text-sm text-ok">Residencia habilitada por concurso · período {perfil.residente_desde} a {perfil.residente_hasta}. El espacio asignado aparece entre tus opciones mientras esté vigente.</p>}
-        <p className="mt-2 text-sm text-mute">Tu cupo semanal es <b className="text-ink">{limiteSemanal} horas</b>; te quedan <b className="text-ink">{saldosPorFecha[hoy].toFixed(1)} horas</b>. Las horas se descuentan al confirmar una reserva y el cupo se asocia a tu RUT.</p>
-      </div>
+        {residenteVigente && (
+          <p className="mt-4 rounded-control bg-okbg px-4 py-3 text-sm text-ok">
+            Residencia habilitada por concurso · período {perfil.residente_desde} a{' '}
+            {perfil.residente_hasta}.
+          </p>
+        )}
+      </header>
 
       {espacios.length === 0 ? (
         <div className="card">No hay espacios disponibles por ahora.</div>
@@ -118,6 +129,8 @@ export default async function ReservasPage({
           versionLegal={versionLegalActual(legales)}
           saldosPorFecha={saldosPorFecha}
           limiteSemanal={limiteSemanal}
+          limiteMensual={limiteMensual}
+          usadoMensual={usadoMensual}
         />
       )}
     </div>

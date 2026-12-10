@@ -9,6 +9,7 @@ const config: Config = {
         // Tokens semánticos: se definen como variables CSS en globals.css
         base: 'rgb(var(--c-base) / <alpha-value>)',
         surface: 'rgb(var(--c-surface) / <alpha-value>)',
+        'surface-raised': 'rgb(var(--c-surface-raised) / <alpha-value>)',
         section: 'rgb(var(--c-section) / <alpha-value>)',
         ink: 'rgb(var(--c-ink) / <alpha-value>)',
         mute: 'rgb(var(--c-mute) / <alpha-value>)',
@@ -27,7 +28,18 @@ const config: Config = {
         okbg: 'rgb(var(--c-ok-bg) / <alpha-value>)',
         focus: 'rgb(var(--c-focus) / <alpha-value>)',
       },
-      borderRadius: { card: '12px' },
+      borderRadius: {
+        card: '16px',
+        control: '12px',
+      },
+      boxShadow: {
+        subtle: '0 1px 2px rgb(15 23 42 / 0.05)',
+        card: '0 10px 30px rgb(15 23 42 / 0.08)',
+        lift: '0 18px 45px rgb(15 23 42 / 0.12)',
+      },
+      maxWidth: {
+        content: '76rem',
+      },
     },
   },
   plugins: [],

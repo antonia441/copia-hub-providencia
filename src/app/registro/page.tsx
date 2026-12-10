@@ -9,14 +9,15 @@ export default async function RegistroPage() {
   if (user && perfil) redirect('/reservas');
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-6 py-8">
-      <div className="text-center">
-        <h1>Crear cuenta</h1>
-        <p className="mt-1 text-mute">
-          Estos datos son los del formulario del Hub. Quedarán guardados en tu perfil y
-          se copiarán a cada reserva que hagas.
+    <div className="mx-auto flex max-w-3xl flex-col gap-6 py-4 sm:py-8">
+      <header className="max-w-2xl">
+        <p className="eyebrow">Tu acceso al Hub</p>
+        <h1 className="mt-2">Crear cuenta</h1>
+        <p className="section-copy">
+          Completa tus datos una sola vez. Se conservarán en tu perfil y se
+          precargarán en cada reserva.
         </p>
-      </div>
+      </header>
       <RegistroForm />
     </div>
   );

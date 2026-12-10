@@ -10,6 +10,14 @@ import { RevisionReservaForm } from './RevisionReservaForm';
 
 export const metadata = { title: 'Detalle de reserva · Administración' };
 
+interface EventoReserva {
+  id: number;
+  ts: string;
+  evento: string;
+  actor: string;
+  detalle: string | null;
+}
+
 export default async function DetalleReservaPage({
   params,
 }: {
@@ -35,6 +43,7 @@ export default async function DetalleReservaPage({
     .select('*')
     .eq('reservation_id', reserva.id)
     .order('ts', { ascending: false });
+  const historial = (eventos ?? []) as EventoReserva[];
 
   const descarga = reserva.archivo_ruta
     ? await supabase.storage.from('archivos-reservas').createSignedUrl(reserva.archivo_ruta, 600, {
@@ -122,9 +131,9 @@ export default async function DetalleReservaPage({
 
       <section className="card">
         <h2 className="mb-3">Bitácora</h2>
-        {eventos && eventos.length > 0 ? (
+        {historial.length > 0 ? (
           <ul className="space-y-2 text-sm">
-            {eventos.map((e) => (
+            {historial.map((e) => (
               <li key={e.id} className="flex flex-wrap gap-2 border-b border-line pb-2 last:border-0">
                 <span className="font-semibold">{fechaHoraTexto(e.ts)}</span>
                 <span className="tag t-confirmada">{e.evento}</span>

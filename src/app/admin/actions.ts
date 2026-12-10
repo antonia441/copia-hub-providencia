@@ -6,6 +6,7 @@ import { createSupabaseServer } from '@/lib/supabase/server';
 import { registrarEventoAdmin } from '@/lib/admin';
 import { createSupabaseAdmin } from '@/lib/supabase/admin';
 import { validarPerfil } from '@/lib/validacion';
+import { convertirLocalAUtc } from '@/lib/tiempo';
 import { randomBytes } from 'node:crypto';
 
 export interface EstadoAdmin {
@@ -281,9 +282,30 @@ export async function revisarReserva(_prev: EstadoAdmin, formData: FormData): Pr
   }
 
   const supabase = await createSupabaseServer();
+  const retiroInicio = String(formData.get('retiro_inicio') ?? '').trim();
+  const retiroFin = String(formData.get('retiro_fin') ?? '').trim();
+  const convertirFechaHora = (valor: string): string | null => {
+    const coincidencia = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(valor);
+    if (!coincidencia) return null;
+    const [, anio, mes, dia, hora, minuto] = coincidencia.map(Number);
+    return convertirLocalAUtc(
+      new Date(anio, mes - 1, dia, hora, minuto, 0, 0),
+    ).toISOString();
+  };
+  const retiroInicioIso = aprobar && retiroInicio
+    ? convertirFechaHora(retiroInicio)
+    : null;
+  const retiroFinIso = aprobar && retiroFin
+    ? convertirFechaHora(retiroFin)
+    : null;
+  if (aprobar && retiroInicio && (!retiroInicioIso || !retiroFinIso || retiroFinIso <= retiroInicioIso)) {
+    return { error: 'El horario de retiro debe tener un término posterior al inicio.' };
+  }
   const { error } = await supabase.rpc('resolver_reserva', {
     p_id: id, p_aprobar: aprobar, p_minutos: minutos,
     p_motivo: String(formData.get('motivo') ?? '').trim().slice(0, 500),
+    p_retiro_inicio: retiroInicioIso,
+    p_retiro_fin: retiroFinIso,
   });
   if (error) {
     if (error.message.includes('LIMITE_SEMANAL')) {
