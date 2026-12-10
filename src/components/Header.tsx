@@ -44,7 +44,7 @@ export async function Header() {
 
         {!perfil ? (
           <nav aria-label="Acceso a tu cuenta" className="order-3 w-full sm:order-none sm:ml-auto sm:w-auto">
-            <AuthActions className="grid grid-cols-2 sm:flex" showAdmin />
+            <AuthActions className="grid grid-cols-2 sm:flex" />
           </nav>
         ) : (
           <div className="ml-auto hidden items-center gap-2 md:flex">
