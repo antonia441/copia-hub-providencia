@@ -25,13 +25,6 @@ export function HomeHero({ autenticado }: HomeHeroProps) {
           </div>
         )}
 
-        {!autenticado && (
-          <div className="mt-5">
-            <Link href="/login?admin=1" className="btn btn-sec w-full sm:w-auto">
-              Administración
-            </Link>
-          </div>
-        )}
 
       </div>
 
