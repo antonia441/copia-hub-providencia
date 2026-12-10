@@ -5,6 +5,7 @@ export function hh(ts: string | number | Date): string {
   return new Date(ts).toLocaleTimeString('es-CL', {
     hour: '2-digit',
     minute: '2-digit',
+    hour12: false,
     timeZone: TZ,
   });
 }

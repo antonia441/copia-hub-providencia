@@ -32,6 +32,12 @@ function mensajeErrorPostgres(msg: string): string {
   }
   if (m.includes('limite_semanal')) return 'Alcanzaste el límite semanal de horas asignado a tu cuenta.';
   if (m.includes('limite_mensual')) return 'Alcanzaste el límite mensual de horas asignado a tu cuenta.';
+  if (m.includes('cowork_sin_puestos')) {
+    return 'No hay puestos disponibles para ese horario. Elige otro bloque.';
+  }
+  if (m.includes('ya_tiene_puesto')) {
+    return 'Ya tienes un puesto reservado en ese horario.';
+  }
   if (m.includes('unique') || m.includes('duplicate')) {
     return 'Los datos ya están registrados con otra cuenta.';
   }
@@ -72,6 +78,7 @@ export async function crearReserva(
   const aceptaDatos = formData.get('acepta_datos') === 'true';
   const aceptaImagen = formData.get('acepta_imagen') === 'true';
   const aceptaResponsabilidad = formData.get('acepta_responsabilidad') === 'true';
+  const esResidencia = formData.get('residencia') === 'true';
 
   if (!spaceId || !fecha || !inicioIso || !finIso) {
     return { error: 'Selecciona el espacio, la fecha y un bloque horario.' };
@@ -82,7 +89,7 @@ export async function crearReserva(
     return { error: 'Debes aceptar las tres declaraciones legales para reservar.' };
   }
 
-  const { error: errorHorario } = validarHorarioReserva({
+  const { error: errorHorario } = esResidencia ? { error: null } : validarHorarioReserva({
     fecha,
     inicioIso,
     finIso,
@@ -138,7 +145,9 @@ export async function crearReserva(
   const ahora = new Date().toISOString();
   const estadoInicial = espacio.requiere_archivo || espacio.requiere_aprobacion
     ? 'pendiente_aprobacion'
-    : 'confirmada';
+    : esResidencia
+      ? 'checkin'
+      : 'confirmada';
   const { data: creada, error } = await supabase
     .from('reservations')
     .insert({
@@ -147,6 +156,7 @@ export async function crearReserva(
       inicio: inicioIso,
       fin: finIso,
       estado: estadoInicial,
+      checkin_at: esResidencia ? ahora : null,
       ...archivo,
       snapshot: snapshotDelPerfil(perfil),
       rut: perfil.rut,
@@ -198,8 +208,12 @@ export async function hacerCheckin(_prev: EstadoAccion, formData: FormData): Pro
     .maybeSingle();
   if (!r) return { error: 'No encontramos esa reserva.' };
 
+  const apertura = new Date(r.inicio).getTime() - 15 * 60 * 1000;
   const timeout = await checkinTimeoutSegundos() * 1000;
   const plazo = new Date(r.inicio).getTime() + timeout;
+  if (Date.now() < apertura) {
+    return { error: 'El check-in se habilita 15 minutos antes de la hora reservada.' };
+  }
   if (Date.now() > plazo) {
     await supabase.rpc('marcar_expiradas', { timeout_segundos: Math.round(timeout / 1000) });
     return { error: 'La reserva expiró por falta de check-in y el cupo quedó libre.' };

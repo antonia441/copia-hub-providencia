@@ -1,6 +1,52 @@
 import { redirect } from 'next/navigation';
+import { cookies } from 'next/headers';
 import type { User } from '@supabase/supabase-js';
 import { createSupabaseServer } from '@/lib/supabase/server';
+import { PREVIEW_COOKIE } from '@/lib/preview';
+
+const PERFIL_PREVIEW: Perfil = {
+  id: '00000000-0000-0000-0000-000000000001',
+  rut: '12.345.678-5',
+  nombre_completo: 'Usuario de prueba',
+  correo: 'usuario@preview.local',
+  comuna: 'Providencia',
+  actividad_providencia: 'trabajo',
+  celular: '+56 9 1234 5678',
+  ocupacion: 'ingenieria_informatica',
+  genero: 'prefiero_no_especificar',
+  edad: 30,
+  activo: true,
+  role: 'user',
+  residente: true,
+  residente_space_id: 8,
+  residente_desde: '2026-01-01',
+  residente_hasta: '2027-12-31',
+  created_at: '2026-01-01T00:00:00.000Z',
+  updated_at: '2026-01-01T00:00:00.000Z',
+};
+
+async function perfilDePreview(): Promise<{ user: User; perfil: Perfil } | null> {
+  if (
+    process.env.NODE_ENV !== 'development' ||
+    process.env.NEXT_PUBLIC_PREVIEW_AUTH !== '1'
+  ) {
+    return null;
+  }
+
+  const cookieStore = await cookies();
+  if (cookieStore.get(PREVIEW_COOKIE)?.value !== '1') return null;
+
+  return {
+    user: {
+      id: PERFIL_PREVIEW.id,
+      app_metadata: {},
+      user_metadata: {},
+      aud: 'authenticated',
+      created_at: PERFIL_PREVIEW.created_at,
+    } as User,
+    perfil: PERFIL_PREVIEW,
+  };
+}
 
 export interface Perfil {
   id: string;
@@ -33,6 +79,9 @@ export async function getPerfil(): Promise<{
   user: User | null;
   perfil: Perfil | null;
 }> {
+  const preview = await perfilDePreview();
+  if (preview) return preview;
+
   const supabase = await createSupabaseServer();
   const {
     data: { user },

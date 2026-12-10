@@ -14,6 +14,7 @@ export interface Espacio {
   max_horas_reserva?: number | null;
   requiere_aprobacion?: boolean;
   requiere_archivo?: boolean;
+  solo_residentes?: boolean;
 }
 
 export interface Ocupacion {
@@ -30,6 +31,9 @@ export interface Reserva {
   archivo_ruta?: string | null;
   archivo_nombre?: string | null;
   minutos_aprobados?: number | null;
+  motivo_revision?: string | null;
+  retiro_inicio?: string | null;
+  retiro_fin?: string | null;
   space_id: number;
   inicio: string;
   fin: string;

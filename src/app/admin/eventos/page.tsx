@@ -5,6 +5,7 @@ import { EventoForm } from './EventoForm';
 import { ToggleEvento } from './ToggleEvento';
 import { AsistenciaBoton } from './AsistenciaBoton';
 import { EditarEventoForm } from './EditarEventoForm';
+import { SolicitudEventoRevision } from './SolicitudEventoRevision';
 
 export const metadata = { title: 'Eventos · Administración' };
 
@@ -17,6 +18,9 @@ interface EventoAdmin {
   space_id: number | null;
   cupo: number;
   activo: boolean;
+  estado: 'pendiente' | 'aprobado' | 'rechazado';
+  solicitado_por: string | null;
+  asistentes: string | null;
   spaces: { nombre: string } | null;
   inscripciones: { id: number; asistio_at: string | null; profiles: { nombre_completo: string; correo: string; rut: string } | null }[];
 }
@@ -27,11 +31,13 @@ export default async function EventosAdminPage() {
 
   const { data: eventosRaw, error: errorEventos } = await supabase
     .from('eventos')
-    .select('id, titulo, descripcion, inicio, fin, cupo, activo, space_id, spaces(nombre), inscripciones(id, asistio_at, profiles(nombre_completo, correo, rut))')
+    .select('id, titulo, descripcion, inicio, fin, cupo, activo, estado, solicitado_por, asistentes, space_id, spaces(nombre), inscripciones(id, asistio_at, profiles(nombre_completo, correo, rut))')
     .order('inicio', { ascending: false });
   const eventos = (eventosRaw ?? []) as unknown as EventoAdmin[];
 
   const { data: espaciosRaw } = await supabase.from('spaces').select('id, nombre').order('id');
+  const solicitudes = eventos.filter((evento) => evento.estado === 'pendiente');
+  const publicados = eventos.filter((evento) => evento.estado !== 'pendiente');
 
   return (
     <div className="space-y-5">
@@ -44,16 +50,41 @@ export default async function EventosAdminPage() {
 
       <EventoForm espacios={(espaciosRaw ?? []) as { id: number; nombre: string }[]} />
 
+      {solicitudes.length > 0 && (
+        <section className="space-y-3">
+          <div>
+            <p className="eyebrow">Pendientes de revisión</p>
+            <h2 className="mt-1">Solicitudes de eventos</h2>
+          </div>
+          {solicitudes.map((solicitud) => (
+            <article key={solicitud.id} className="card space-y-3">
+              <div>
+                <h3>{solicitud.titulo}</h3>
+                <p className="mt-1 text-sm text-mute">
+                  {fechaHoraTexto(solicitud.inicio)} a {hh(solicitud.fin)}
+                  {' · '}{solicitud.spaces?.nombre ?? 'Sin espacio'}
+                  {' · '}{solicitud.asistentes ?? `${solicitud.cupo} invitados`}
+                </p>
+                {solicitud.descripcion && (
+                  <p className="mt-2 text-sm">{solicitud.descripcion}</p>
+                )}
+              </div>
+              <SolicitudEventoRevision id={solicitud.id} />
+            </article>
+          ))}
+        </section>
+      )}
+
       <div className="space-y-4">
-        {eventos.length === 0 && <div className="card text-mute">Aún no hay eventos.</div>}
-        {eventos.map((e) => (
+        {publicados.length === 0 && <div className="card text-mute">Aún no hay eventos publicados.</div>}
+        {publicados.map((e) => (
           <article key={e.id} className="card space-y-3">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h2 className="text-lg">{e.titulo}</h2>
                 <p className="text-sm text-mute">
                   {fechaHoraTexto(e.inicio)} a {hh(e.fin)} · {e.spaces?.nombre ?? 'Sin espacio'} ·{' '}
-                  {e.inscripciones.length}/{e.cupo} inscritos
+                  {e.inscripciones.length}/{e.cupo} invitados
                 </p>
               </div>
               <div className="flex items-center gap-2">

@@ -60,5 +60,6 @@ export async function consultarReservas(
 /** Opciones distintas de comunas presentes en las reservas (para el filtro). */
 export async function comunasEnReservas(supabase: Supabase): Promise<string[]> {
   const { data } = await supabase.from('reservations').select('comuna');
-  return [...new Set((data ?? []).map((r) => r.comuna).filter(Boolean))].sort();
+  const filas = (data ?? []) as { comuna: string | null }[];
+  return [...new Set(filas.map((r) => r.comuna).filter((comuna): comuna is string => !!comuna))].sort();
 }

@@ -137,8 +137,11 @@ export function validarPerfil(datos: Partial<DatosPerfil>): {
   if (!celularValido(valores.celular)) {
     errores.celular = 'Celular inválido. Usa +56 9 XXXX XXXX.';
   }
-  if (!OCUPACIONES.some((o) => o.valor === valores.ocupacion)) {
-    errores.ocupacion = 'Selecciona una opción válida.';
+  if (
+    !OCUPACIONES.some((o) => o.valor === valores.ocupacion) &&
+    (valores.ocupacion.length < 2 || valores.ocupacion.length > 120)
+  ) {
+    errores.ocupacion = 'Selecciona una opción o escribe tu carrera u ocupación.';
   }
   if (!GENEROS.some((g) => g.valor === valores.genero)) {
     errores.genero = 'Selecciona una opción válida.';

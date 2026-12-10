@@ -11,14 +11,26 @@ export function RevisionReservaForm({ id, tieneArchivo }: { id: number; tieneArc
     <form action={accion} className="space-y-3">
       <input type="hidden" name="id" value={id} />
       {tieneArchivo && (
-        <label className="block max-w-sm text-sm">
-          Tiempo estimado de impresión o trabajo (minutos)
-          <input name="minutos" type="number" min={1} max={10080} required className="input mt-1" />
-          <span className="mt-1 block text-mute">Por ejemplo, 90 minutos equivalen a 1 h 30 min. Al aprobar se descuenta este tiempo del cupo de la semana del bloque.</span>
-        </label>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <label className="block text-sm">
+            Tiempo estimado (minutos)
+            <input name="minutos" type="number" min={1} max={10080} required className="input mt-1" />
+          </label>
+          <label className="block text-sm">
+            Inicio de retiro
+            <input name="retiro_inicio" type="datetime-local" required className="input mt-1" />
+          </label>
+          <label className="block text-sm">
+            Fin de retiro
+            <input name="retiro_fin" type="datetime-local" required className="input mt-1" />
+          </label>
+          <p className="text-xs text-mute sm:col-span-3">
+            El horario de retiro se mostrará al usuario cuando apruebes la solicitud.
+          </p>
+        </div>
       )}
       <label className="block max-w-sm text-sm">
-        Motivo del rechazo (opcional, para el registro interno)
+        Motivo de aprobación o rechazo
         <input name="motivo" maxLength={500} className="input mt-1" />
       </label>
       <div className="flex flex-wrap gap-2">

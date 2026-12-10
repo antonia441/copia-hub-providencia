@@ -10,6 +10,34 @@ export interface EstadoEventoAdmin {
   ok?: string;
 }
 
+export async function revisarSolicitudEvento(
+  _prev: EstadoEventoAdmin,
+  formData: FormData,
+): Promise<EstadoEventoAdmin> {
+  await requireAdmin();
+  const id = Number(formData.get('id'));
+  const decision = formData.get('decision');
+  if (!Number.isSafeInteger(id) || id < 1 ||
+    (decision !== 'aprobar' && decision !== 'rechazar')) {
+    return { error: 'La solicitud o la decisión no es válida.' };
+  }
+
+  const supabase = await createSupabaseServer();
+  const { error } = await supabase.rpc('revisar_solicitud_evento', {
+    p_evento_id: id,
+    p_aprobar: decision === 'aprobar',
+  });
+  if (error) {
+    return { error: error.message.includes('ocupado')
+      ? 'El espacio ya está ocupado en ese horario.'
+      : 'No se pudo revisar la solicitud.' };
+  }
+
+  revalidatePath('/admin/eventos');
+  revalidatePath('/eventos');
+  return { ok: decision === 'aprobar' ? 'Solicitud aprobada.' : 'Solicitud rechazada.' };
+}
+
 /** Convierte "YYYY-MM-DDTHH:mm" (hora de Chile) a ISO UTC. */
 function localAIso(valor: string): string | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(valor);

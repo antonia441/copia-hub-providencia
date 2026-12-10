@@ -1,14 +1,14 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useActionState, useState } from 'react';
 import Link from 'next/link';
 import { register, type EstadoForm } from '@/app/auth/actions';
+import { OccupationSearch } from '@/components/OccupationSearch';
 import {
   ACTIVIDADES_PROVIDENCIA,
   COMO_SUPO_HUB,
   COMUNAS_RM,
   GENEROS,
-  OCUPACIONES,
 } from '@/lib/constantes';
 import { EDAD_MAX, EDAD_MIN, formatearCelular, formatearRut } from '@/lib/validacion';
 
@@ -18,14 +18,12 @@ export function RegistroForm() {
   const [estado, action, pendiente] = useActionState(register, inicial);
   const valores = estado.valores ?? {};
   const errores = estado.errores ?? {};
-
-  const ocupacionSel = OCUPACIONES.find((o) => o.valor === valores.ocupacion);
-
+  const [comoSupoHub, setComoSupoHub] = useState(valores.como_supo_hub ?? '');
   return (
     <form
       key={JSON.stringify(valores)}
       action={action}
-      className="card aparecer space-y-4"
+      className="surface-raised aparecer space-y-7 p-5 sm:p-8"
       aria-describedby={estado.error ? 'error-global' : undefined}
     >
       {estado.error && (
@@ -39,7 +37,18 @@ export function RegistroForm() {
         </p>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <fieldset className="space-y-5">
+        <legend>
+          <span className="eyebrow">01</span>
+          <span className="mt-1 block text-xl font-bold tracking-tight text-ink">
+            Datos personales
+          </span>
+          <span className="mt-1 block text-sm text-mute">
+            Información básica para identificar tu cuenta.
+          </span>
+        </legend>
+
+        <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="rut" className="etiqueta">
             RUT *
@@ -82,9 +91,9 @@ export function RegistroForm() {
             </p>
           )}
         </div>
-      </div>
+        </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="correo" className="etiqueta">
             Correo electrónico *
@@ -131,9 +140,21 @@ export function RegistroForm() {
             </p>
           )}
         </div>
-      </div>
+        </div>
+      </fieldset>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <fieldset className="space-y-5 border-t border-line pt-7">
+        <legend>
+          <span className="eyebrow">02</span>
+          <span className="mt-1 block text-xl font-bold tracking-tight text-ink">
+            Información para usar el Hub
+          </span>
+          <span className="mt-1 block text-sm text-mute">
+            Nos ayuda a entender tu vínculo con Providencia.
+          </span>
+        </legend>
+
+        <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="comuna" className="etiqueta">
             Comuna *
@@ -182,35 +203,13 @@ export function RegistroForm() {
             <p className="mt-1 text-xs text-bad">{errores.actividad_providencia}</p>
           )}
         </div>
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div>
-          <label htmlFor="ocupacion" className="etiqueta">
-            ¿A qué se dedica? *
-          </label>
-          <select
-            id="ocupacion"
-            name="ocupacion"
-            className={`input ${errores.ocupacion ? 'input-mal' : ''}`}
-            defaultValue={valores.ocupacion ?? ''}
-            aria-invalid={!!errores.ocupacion}
-            aria-describedby="desc-ocupacion"
-          >
-            <option value="">Selecciona una opción</option>
-            {OCUPACIONES.map((o) => (
-              <option key={o.valor} value={o.valor}>
-                {o.etiqueta}
-              </option>
-            ))}
-          </select>
-          <p id="desc-ocupacion" className="mt-1 min-h-5 text-xs text-mute">
-            {ocupacionSel?.descripcion ?? ''}
-          </p>
-          {errores.ocupacion && (
-            <p className="mt-1 text-xs text-bad">{errores.ocupacion}</p>
-          )}
         </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+        <OccupationSearch
+          initialValue={valores.ocupacion}
+          error={errores.ocupacion}
+        />
 
         <div>
           <label htmlFor="genero" className="etiqueta">
@@ -234,9 +233,9 @@ export function RegistroForm() {
             <p className="mt-1 text-xs text-bad">{errores.genero}</p>
           )}
         </div>
-      </div>
+        </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="edad" className="etiqueta">Edad *</label>
           <input
@@ -259,6 +258,7 @@ export function RegistroForm() {
             name="como_supo_hub"
             className={`input ${errores.como_supo_hub ? 'input-mal' : ''}`}
             defaultValue={valores.como_supo_hub ?? ''}
+            onChange={(event) => setComoSupoHub(event.currentTarget.value)}
             aria-invalid={!!errores.como_supo_hub}
           >
             <option value="">Selecciona una opción</option>
@@ -268,9 +268,9 @@ export function RegistroForm() {
           </select>
           {errores.como_supo_hub && <p className="mt-1 text-xs text-bad">{errores.como_supo_hub}</p>}
         </div>
-      </div>
+        </div>
 
-      {valores.como_supo_hub === 'otro' && (
+      {comoSupoHub === 'otro' && (
         <div>
           <label htmlFor="como_supo_otro" className="etiqueta">Cuéntanos cómo supiste del Hub *</label>
           <input
@@ -283,8 +283,20 @@ export function RegistroForm() {
           {errores.como_supo_otro && <p className="mt-1 text-xs text-bad">{errores.como_supo_otro}</p>}
         </div>
       )}
+      </fieldset>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <fieldset className="space-y-5 border-t border-line pt-7">
+        <legend>
+          <span className="eyebrow">03</span>
+          <span className="mt-1 block text-xl font-bold tracking-tight text-ink">
+            Acceso a tu cuenta
+          </span>
+          <span className="mt-1 block text-sm text-mute">
+            Usa una contraseña segura que puedas recordar.
+          </span>
+        </legend>
+
+        <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="password" className="etiqueta">
             Contraseña *
@@ -318,18 +330,21 @@ export function RegistroForm() {
             <p className="mt-1 text-xs text-bad">{errores.confirmar}</p>
           )}
         </div>
+        </div>
+      </fieldset>
+
+      <div className="border-t border-line pt-6">
+        <button type="submit" className="btn w-full" disabled={pendiente}>
+          {pendiente ? 'Creando cuenta…' : 'Crear cuenta'}
+        </button>
+
+        <p className="mt-4 text-center text-sm text-mute">
+          ¿Ya tienes cuenta?{' '}
+          <Link href="/login" className="font-semibold text-brand-deep underline">
+            Inicia sesión
+          </Link>
+        </p>
       </div>
-
-      <button type="submit" className="btn w-full" disabled={pendiente}>
-        {pendiente ? 'Creando cuenta…' : 'Crear cuenta'}
-      </button>
-
-      <p className="text-center text-sm text-mute">
-        ¿Ya tienes cuenta?{' '}
-        <Link href="/login" className="font-semibold text-brand-deep underline">
-          Inicia sesión
-        </Link>
-      </p>
     </form>
   );
 }

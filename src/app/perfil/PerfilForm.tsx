@@ -3,12 +3,12 @@
 import { useActionState } from 'react';
 import { actualizarPerfil } from './actions';
 import type { EstadoForm } from '@/app/auth/actions';
+import { OccupationSearch } from '@/components/OccupationSearch';
 import {
   ACTIVIDADES_PROVIDENCIA,
   COMO_SUPO_HUB,
   COMUNAS_RM,
   GENEROS,
-  OCUPACIONES,
 } from '@/lib/constantes';
 import { EDAD_MAX, EDAD_MIN, formatearCelular, formatearRut } from '@/lib/validacion';
 
@@ -18,7 +18,6 @@ export function PerfilForm({ valores }: { valores: Record<string, string> }) {
   const [estado, action, pendiente] = useActionState(actualizarPerfil, inicial);
   const v = estado.valores ?? valores;
   const errores = estado.errores ?? {};
-  const ocupacionSel = OCUPACIONES.find((o) => o.valor === v.ocupacion);
 
   return (
     <form
@@ -138,26 +137,10 @@ export function PerfilForm({ valores }: { valores: Record<string, string> }) {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <div>
-          <label htmlFor="ocupacion" className="etiqueta">¿A qué se dedica? *</label>
-          <select
-            id="ocupacion"
-            name="ocupacion"
-            className={`input ${errores.ocupacion ? 'input-mal' : ''}`}
-            defaultValue={v.ocupacion ?? ''}
-            aria-invalid={!!errores.ocupacion}
-            aria-describedby="desc-ocupacion-perfil"
-          >
-            <option value="">Selecciona una opción</option>
-            {OCUPACIONES.map((o) => (
-              <option key={o.valor} value={o.valor}>{o.etiqueta}</option>
-            ))}
-          </select>
-          <p id="desc-ocupacion-perfil" className="mt-1 min-h-5 text-xs text-mute">
-            {ocupacionSel?.descripcion ?? ''}
-          </p>
-          {errores.ocupacion && <p className="mt-1 text-xs text-bad">{errores.ocupacion}</p>}
-        </div>
+        <OccupationSearch
+          initialValue={v.ocupacion}
+          error={errores.ocupacion}
+        />
 
         <div>
           <label htmlFor="genero" className="etiqueta">Género *</label>
