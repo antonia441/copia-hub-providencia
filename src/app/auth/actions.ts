@@ -6,7 +6,6 @@ import { createSupabaseServer } from '@/lib/supabase/server';
 import { validarPerfil, type DatosPerfil } from '@/lib/validacion';
 import {
   PREVIEW_COOKIE,
-  PREVIEW_ADMIN_CREDENTIALS,
   PREVIEW_CREDENTIALS,
 } from '@/lib/preview';
 
@@ -44,26 +43,22 @@ export async function login(
     process.env.NODE_ENV === 'development' &&
     process.env.NEXT_PUBLIC_PREVIEW_AUTH === '1'
   ) {
-    const esUsuarioDemo =
-      correo === PREVIEW_CREDENTIALS.correo &&
-      password === PREVIEW_CREDENTIALS.password;
-    const esAdminDemo =
-      correo === PREVIEW_ADMIN_CREDENTIALS.correo &&
-      password === PREVIEW_ADMIN_CREDENTIALS.password;
-
-    if (!esUsuarioDemo && !esAdminDemo) {
+    if (
+      correo !== PREVIEW_CREDENTIALS.correo ||
+      password !== PREVIEW_CREDENTIALS.password
+    ) {
       return { error: 'Credenciales de demostración incorrectas.' };
     }
 
     const cookieStore = await cookies();
-    cookieStore.set(PREVIEW_COOKIE, esAdminDemo ? 'admin' : '1', {
+    cookieStore.set(PREVIEW_COOKIE, '1', {
       httpOnly: true,
       sameSite: 'lax',
       secure: false,
       maxAge: 60 * 60 * 8,
       path: '/',
     });
-    redirect(esAdminDemo ? '/admin' : '/reservas');
+    redirect('/reservas');
   }
 
   const supabase = await createSupabaseServer();
@@ -192,15 +187,6 @@ export async function restablecerPassword(
 }
 
 export async function logout(): Promise<void> {
-  if (
-    process.env.NODE_ENV === 'development' &&
-    process.env.NEXT_PUBLIC_PREVIEW_AUTH === '1'
-  ) {
-    const cookieStore = await cookies();
-    cookieStore.delete(PREVIEW_COOKIE);
-    redirect('/login');
-  }
-
   const supabase = await createSupabaseServer();
   await supabase.auth.signOut();
   redirect('/login');

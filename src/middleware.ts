@@ -20,7 +20,7 @@ export async function middleware(request: NextRequest) {
   if (
     process.env.NODE_ENV === 'development' &&
     process.env.NEXT_PUBLIC_PREVIEW_AUTH === '1' &&
-    ['1', 'admin'].includes(request.cookies.get(PREVIEW_COOKIE)?.value ?? '')
+    request.cookies.get(PREVIEW_COOKIE)?.value === '1'
   ) {
     return NextResponse.next();
   }

@@ -13,16 +13,12 @@ export default async function LoginPage({
     redirect(perfil.role === 'admin' ? '/admin' : '/reservas');
   }
 
-  const esAdministracion = sp.admin === '1';
-
   return (
     <div className="flex flex-col items-center gap-6 py-8">
       <div className="text-center">
-        <h1>{esAdministracion ? 'Acceso administrativo' : 'Iniciar sesión'}</h1>
+        <h1>Iniciar sesión</h1>
         <p className="mt-1 text-mute">
-          {esAdministracion
-            ? 'Ingresa con la cuenta administrativa de demostración.'
-            : 'Usa tu correo y contraseña para reservar el cowork o sala.'}
+          Usa tu correo y contraseña para reservar el cowork o sala.
         </p>
       </div>
       {sp.inactivo === '1' && (
@@ -35,7 +31,7 @@ export default async function LoginPage({
           Enlace enviado. Revisa tu correo y define una nueva contraseña.
         </p>
       )}
-      <LoginForm administracion={esAdministracion} />
+      <LoginForm />
     </div>
   );
 }
